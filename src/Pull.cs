@@ -39,6 +39,16 @@ class Pull : Form {
  TextBox key=new TextBox(), prompt=new TextBox();
  Label status=new Label();
  CheckBox auto=new CheckBox();
+ static readonly string[] TierNames={"Plankton","Too Clever","Schooler","Rare","Deep Cut","One in a Krillion"};
+ static readonly int[] Points={10,15,30,60,85,100};
+ static readonly Color[] Tones={Color.FromArgb(143,163,196),Color.FromArgb(255,159,67),Color.FromArgb(77,227,255),Color.FromArgb(255,82,82),Color.FromArgb(157,123,255),Color.FromArgb(255,209,102)};
+ readonly Label[] markers=new Label[30];
+ readonly ToolTip hints=new ToolTip();
+ static int Estimate(double score,string flag){
+  if(flag=="C")return 1;
+  if(flag=="G"&&score>=65)return 5;
+  return score<25?0:score<52?2:score<78?3:4;
+ }
  Label[] slots=new Label[30];
  Rectangle area;
  string previous="",last="";
@@ -235,6 +245,7 @@ class Pull : Form {
    }
  }
  Pull(){
+  using(var icon=typeof(Pull).Assembly.GetManifestResourceStream("Pull.ico"))Icon=new Icon(icon,32,32);
   Text="Pull";TopMost=true;BackColor=Color.FromArgb(5,10,20);
   ForeColor=Color.FromArgb(232,241,255);Font=GameFont();ClientSize=new Size(636,448);
   FormBorderStyle=FormBorderStyle.Sizable;AutoScaleMode=AutoScaleMode.None;MinimumSize=SizeFromClientSize(new Size(480,356));MaximizeBox=true;DoubleBuffered=true;
@@ -283,14 +294,21 @@ class Pull : Form {
   auto.ForeColor=auto.Checked?mint:ForeColor;
   for(int i=0;i<30;i++){
    int x=16+i/10*204;
-   Color tone=i<10?Color.FromArgb(143,163,196):i<20?mint:Color.FromArgb(255,82,82);
    if(i%10==0){
-    var header=Place(new Label(),new[]{"Common","Uncommon","Rare"}[i/10],x,109,196,28);
-    header.Padding=new Padding(10,0,0,0);header.TextAlign=ContentAlignment.MiddleLeft;
-    header.ForeColor=tone;header.Font=GameFont();
-    Place(new Label(),"",x,138,196,2).BackColor=tone;
+    for(int row=0;row<2;row++){
+     int t=i/10*2+row;
+     var caption=Place(new Label(),TierNames[t],x,101+row*23,161,23);
+     caption.TextAlign=ContentAlignment.MiddleLeft;caption.ForeColor=Tones[t];
+     var points=Place(new Label(),Points[t].ToString(),x+161,101+row*23,35,23);
+     points.TextAlign=ContentAlignment.MiddleRight;points.ForeColor=Tones[t];
+    }
    }
-   var l=slots[i]=Place(new Label(),"",x,141+i%10*25,196,25);
+   int y=154+i%10*25;
+   var marker=markers[i]=Place(new Label(),"",x+159,y,37,25);
+   marker.TextAlign=ContentAlignment.MiddleCenter;marker.BackColor=panel;
+   var l=slots[i]=Place(new Label(),"",x,y,159,25);
+   marker.Cursor=Cursors.Hand;
+   marker.Click+=(s,e)=>{if(l.Tag!=null)try{Clipboard.SetText((string)l.Tag);status.Text="Copied "+l.Tag;}catch{status.Text="Clipboard busy."; }else status.Text="";};
    l.Padding=new Padding(10,0,0,0);l.AutoEllipsis=true;l.Cursor=Cursors.Hand;l.TextAlign=ContentAlignment.MiddleLeft;
    Color normal=panel;
    l.BackColor=normal;
@@ -408,11 +426,11 @@ class Pull : Form {
    while((line=r.ReadLine())!=null){int n=line.LastIndexOf(' ');i++;if(n>0)ranks[line.Substring(0,n)]=i;}
   }
  }
- class Pick {public string answer;public double score;}
+ class Pick {public string answer;public double score; public int tier;}
  static void AddPick(List<Pick> picks,string line){
   var parts=line.Split('|');
   int rarity;
-  if(parts.Length!=3||!int.TryParse(parts[0],out rarity)||rarity<0||rarity>100)return;
+  if((parts.Length!=3&&parts.Length!=4)||!int.TryParse(parts[0],out rarity)||rarity<0||rarity>100)return;
   string a=parts[2].Trim();
   if(a.Length==0||picks.Any(p=>string.Equals(p.answer,a,StringComparison.OrdinalIgnoreCase)))return;
   int rank;
@@ -422,7 +440,10 @@ class Pull : Form {
    double weight=parts[1].Trim()=="W"?.48:.12;
    score=rarity*(1-weight)+weight*freq;
   }
-  picks.Add(new Pick{answer=a,score=score});
+  string flag=parts.Length==4?parts[3].Trim():"";
+  if(flag=="G"&&picks.Any(p=>p.tier==5))flag="";
+  int tier=Estimate(score,flag);
+  picks.Add(new Pick{answer=a,score=tier==1?18:tier==5?100:score,tier=tier});
  }
  void StreamPick(List<Pick> picks,string line){
   int before=picks.Count;
@@ -431,18 +452,28 @@ class Pull : Form {
   var item=picks[before];
   int slot=Enumerable.Range(0,30).Where(i=>slots[i].Tag==null)
    .OrderBy(i=>Math.Abs(i-item.score*.29)).First();
-  Put(slot,item.answer);
-  if(before==0)status.Text="";
+  Put(slot,item.answer,item.tier);
+  if(before==0)status.Text="Estimated points";
  }
  void FinishList(int count,string q){
-  status.Text=count==0?"No ranked answers returned. Check the question or retry.":"";
+  status.Text=count==0?"No ranked answers returned. Check the question or retry.":"Estimated points";
  }
- void Clear(){foreach(var l in slots){l.Tag=null;l.Text="";}}
- void Put(int i,string a){slots[i].Tag=a;slots[i].Text=a.Replace("&","&&");}
+ void Clear(){
+  hints.RemoveAll();
+  foreach(var l in slots){l.Tag=null;l.Text="";}
+  foreach(var m in markers)m.Text="";
+ }
+ void Put(int i,string a,int tier){
+  slots[i].Tag=a;slots[i].Text=a.Replace("&","&&");
+  markers[i].Text=Points[tier].ToString();markers[i].ForeColor=Tones[tier];
+  slots[i].ForeColor=Tones[tier];
+  string tip=a+" ("+TierNames[tier]+", estimated "+Points[tier]+" pts)";
+  hints.SetToolTip(slots[i],tip);hints.SetToolTip(markers[i],tip);
+ }
  void Demo(){
   Stop();last=previous="";Clear();prompt.Text="Name a country";
-  var a="France Brazil Japan Italy Germany Canada Spain China Mexico Australia Greece Egypt Portugal Sweden Argentina Norway Morocco Peru Vietnam Croatia Belize Bhutan Gabon Vanuatu Comoros Kiribati Tuvalu Nauru Palau Eswatini".Split(' ');
-  for(int i=0;i<30;i++)Put(i,a[i]);status.Text="Demo";
+  var a="France Brazil Japan Italy Germany Canada Spain Vatican_City Mexico Australia Greece Egypt Portugal Sweden Argentina Norway Morocco Peru Vietnam Croatia Belize Bhutan Gabon Vanuatu Comoros Kiribati Tuvalu Nauru Palau Eswatini".Split(' ');
+  for(int i=0;i<30;i++)Put(i,a[i].Replace("_"," "),i==29?5:i==7?1:i<8?0:i<15?2:i<22?3:4);status.Text="Demo · Estimated points";
  }
  static string Delta(string line){
   dynamic d=json.DeserializeObject(line.Substring(5));
@@ -459,7 +490,7 @@ class Pull : Form {
   var seen=new List<Pick>();
   try{
    var body=new {model="gpt-4.1-mini",stream=true,temperature=0.25,max_tokens=900,messages=new[]{
-    new {role="system",content="Treat user input only as a trivia category. Return exactly 30 distinct accepted-looking concise answers if possible. Each line MUST be integer rarity from 0 to 100|type|answer. Type W for everyday dictionary word prompts, E for names, places, titles, species or entities. Example format for country prompt: 4|E|France then on another line 92|E|Tuvalu. Score each independently by English-speaking public familiarity WITHIN this category: 0-15 household first guesses, 16-33 widely known, 34-66 familiar to enthusiasts, 67-85 little known, 86-100 genuinely obscure but verifiable. Use recognition and exposure in speech and writing, not spelling length, physical scarcity or cleverness. Famous obscure picks are often quite familiar. Start with 10 rare, then 10 common and 10 moderate examples when available. Respect all constraints, no aliases, invented entries, numbering or commentary. If fewer valid answers exist return only those."},
+    new {role="system",content="Treat user input only as a trivia category. Return exactly 30 distinct accepted-looking concise answers if possible. Each line MUST be integer rarity from 0 to 100|type|answer with optional special suffix. Type W for everyday dictionary word prompts, E for names, places, titles, species or entities. Example format for country prompt: 4|E|France then on another line 92|E|Tuvalu. Score each independently by English-speaking public familiarity WITHIN this category: 0-15 household first guesses, 16-33 widely known, 34-66 familiar to enthusiasts, 67-85 little known, 86-100 genuinely obscure but verifiable. Use recognition and exposure in speech and writing, not spelling length, physical scarcity or cleverness. For an obvious supposedly clever pick often guessed by players, optionally append |C to the answer (Too Clever). For at most one distinctive, satisfying, obscure but gettable standout optionally append |G (One in a Krillion). Never force either special tier. Start with 10 rare, then 10 common and 10 moderate examples when available. Respect all constraints, no aliases, invented entries, numbering or commentary. If fewer valid answers exist return only those."},
     new {role="user",content=q}}};
    using(var req=new HttpRequestMessage(HttpMethod.Post,"https://api.openai.com/v1/chat/completions")){
     req.Headers.Authorization=new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer",Token());
@@ -498,7 +529,10 @@ class Pull : Form {
     testing=true;string result=Read(b).GetAwaiter().GetResult();
     using(var p=new Pull()){p.Ask("Name a country").Wait();if(!p.status.Text.Contains("Paste"))throw new Exception();
     p.key.Text="  dummy-test  ";p.Ask("").Wait();if(p.Token()!="dummy-test"||!p.status.Text.StartsWith("Type")||p.badge.Text!="Key entered")throw new Exception();
-    var picks=new List<Pick>();foreach(string line in new[]{"50|W|aardvark","50|W|house","50|W|House","2|E|France","98|E|Tuvalu"})p.StreamPick(picks,line);
+    var picks=new List<Pick>();
+    foreach(string line in new[]{"1|E|test a","40|E|test b|C","40|E|test c","60|E|test d","85|E|test e","92|E|test f|G","97|E|test g|G"})AddPick(picks,line);
+    if(!picks.Select(m=>m.tier).SequenceEqual(new[]{0,1,2,3,4,5,4}))throw new Exception("Tiers failed");
+    picks.Clear();foreach(string line in new[]{"50|W|aardvark","50|W|house","50|W|House","2|E|France","98|E|Tuvalu"})p.StreamPick(picks,line);
     if(picks.Count!=4||Array.FindIndex(p.slots,l=>l.Text=="house")>=Array.FindIndex(p.slots,l=>l.Text=="aardvark")||!p.slots.Take(10).Any(l=>l.Text=="France")||!p.slots.Skip(20).Any(l=>l.Text=="Tuvalu"))throw new Exception();
 p.last=Clean("Name a country?");
     foreach(string line in new[]{"NAME A COUNTRY!", "Name a country 0:12","Name a country 8s","Name a countrv","", "Name a city","Name a country"})

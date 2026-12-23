@@ -32,3 +32,7 @@ The key is stored under `HKCU\Software\PullOverlay` using Windows DPAPI for the 
 | 429 | Check quota, billing and rate limits before retrying. |
 | No detected text | Check your Windows OCR language, the crop and whether another window covers the question. |
 | Connection timeout | Check connectivity to the OpenAI API, proxy settings and service status. |
+
+## Tier estimation
+
+After the local frequency adjustment, scores below 25 predict Plankton, 25 to below 52 predict Schooler, 52 to below 78 predict Rare and 78 or higher predict Deep Cut. These boundaries are Pull heuristics. The model can append an optional fourth field, C for a popular clever guess or G for a distinctive standout. C predicts Too Clever. G predicts One in a Krillion only for the first qualifying candidate with an adjusted score of at least 65. Neither special tier is required. No game server data is queried.

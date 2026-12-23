@@ -43,7 +43,11 @@ partial class Pull {
         if(testing)return;
         try{
             using(var reg=Registry.CurrentUser.OpenSubKey(storePath))
-                if(reg!=null)nickname=reg.GetValue("LeaderboardName") as string??"";
+            {
+                object saved=reg==null?null:reg.GetValue("LeaderboardName");
+                pendingName=NeedsName(saved);
+                nickname=saved as string??"";
+            }
             if(File.Exists(ledger))foreach(string line in File.ReadLines(ledger))
                 if(Regex.IsMatch(line,"^[a-f0-9]{128}$"))receipts.Add(line);
         }catch{syncInfo.Text="Cannot load contribution stats";}
@@ -63,24 +67,74 @@ partial class Pull {
             return data;
         }
     }
+    readonly TextBox playerField=new TextBox();
+    Button savePlayer;
+    bool pendingName;
+    string proposed="";
+    Task profileTask=Task.FromResult(0);
+    static bool NeedsName(object saved){return saved==null;}
+    static bool ValidName(string name){return Regex.IsMatch(name,@"\A[A-Za-z0-9_]{3,18}\z");}
+    static string RandomNick(){
+        string[] adjectives={"Sunny","Lunar","Swift","Tiny","Neon","Blue","Lucky","Bold","Calm","Wild","Turbo","Aqua","Wavy","Star","Icy","Ruby"};
+        string[] sea={"Ray","Orca","Otter","Tuna","Seal","Shark","Squid","Prawn","Krill","Clam","Fin","Puffer","Crab","Eel","Koi","Whale"};
+        byte[] bits=Guid.NewGuid().ToByteArray();
+        return adjectives[bits[0]%16]+sea[bits[1]%16]+(BitConverter.ToUInt32(bits,2)%100000).ToString("D5");
+    }
+    void ShowNickname(){
+        playerField.Text=nickname!=""?nickname:proposed;
+        savePlayer.Text=nickname!=""||pendingName?"Save":"Rejoin";
+    }
+    void SetupNickname(){
+        Place(new Label(),"Public nickname",16,690,166,28).ForeColor=muted;
+        Field(playerField,186,683,310);playerField.MaxLength=18;
+        savePlayer=ActionButton("Save",504,683,116,true);
+        proposed=RandomNick();
+        ShowNickname();
+        playerField.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Enter){e.SuppressKeyPress=true;savePlayer.PerformClick();}};
+        savePlayer.Click+=async(s,e)=>{
+            if(!profileTask.IsCompleted)return;
+            string name=playerField.Text.Trim();
+            if(!ValidName(name)){status.Text="Use 3–18 letters, digits or underscores.";return;}
+            if(!pendingName&&nickname==""&&MessageBox.Show(this,"Rejoin the public leaderboard under this nickname? Your rank and counts will be public.","Rejoin",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+            profileTask=ApplyNickname(name,false);
+            await profileTask;
+        };
+        Shown+=async(s,e)=>await EnsureNickname();
+    }
+    Task EnsureNickname(){
+        if(!testing&&pendingName&&profileTask.IsCompleted)profileTask=ApplyNickname(proposed,true);
+        return profileTask;
+    }
+    async Task ApplyNickname(string name,bool automatic){
+        playerField.Enabled=savePlayer.Enabled=false;
+        try{
+            for(int tries=0;tries<5;tries++){
+                try{await ChangeProfile(name);break;}
+                catch(ArgumentException){
+                    if(!automatic||tries==4)throw;
+                    name=proposed=RandomNick();
+                }
+            }
+            if(!IsDisposed){
+                ShowNickname();
+                if(automatic)syncInfo.Text="Playing as "+nickname;
+                else status.Text="Saved nickname: "+nickname;
+            }
+        }catch(ArgumentException ex){if(!IsDisposed)status.Text=ex.Message;}
+        catch{if(!IsDisposed)status.Text=automatic?"Offline. Nickname pending.":"Nickname not saved. Please retry.";}
+        finally{if(!IsDisposed)playerField.Enabled=savePlayer.Enabled=true;}
+    }
     async Task ChangeProfile(string name){
         string seed=ReadSeed();
-        string[] ids=SubmittedQuestions();
-        bool leave=name=="";
-        for(int i=0;i<(leave?1:Math.Max(1,ids.Length));i+=40){
-            var proofs=leave?null:ids.Skip(i).Take(40).Select(x=>new{question=x,voter=Code(seed,x)}).ToArray();
-            var payload=json.Serialize(new{token=PlayerKey(seed),name=name,leave=leave,proofs=proofs});
-            using(var body=new StringContent(payload,Encoding.UTF8,"application/json"))
-            using(var reply=await reports.PostAsync(Service+"/profile",body)){
-                if((int)reply.StatusCode==409)throw new ArgumentException("Nickname taken. Please choose another.");
-                reply.EnsureSuccessStatusCode();
-                if(!(await reply.Content.ReadAsStringAsync()).Contains("\"ok\":true"))throw new InvalidDataException();
-            }
-            if(i==0){
-                nickname=name;
-                using(var reg=Registry.CurrentUser.CreateSubKey(storePath))reg.SetValue("LeaderboardName",name);
-            }
+        var payload=json.Serialize(new{token=PlayerKey(seed),name=name,leave=name=="",futureOnly=true,proofs=new string[0]});
+        using(var body=new StringContent(payload,Encoding.UTF8,"application/json"))
+        using(var reply=await reports.PostAsync(Service+"/profile",body)){
+            if((int)reply.StatusCode==409)throw new ArgumentException("Nickname taken. Try another.");
+            reply.EnsureSuccessStatusCode();
+            if(!(await reply.Content.ReadAsStringAsync()).Contains("\"ok\":true"))throw new InvalidDataException();
         }
+        nickname=name;pendingName=false;
+        using(var reg=Registry.CurrentUser.CreateSubKey(storePath))reg.SetValue("LeaderboardName",name);
     }
     class Scores : Form {
         readonly Pull pull;
@@ -121,7 +175,7 @@ partial class Pull {
             table.DrawSubItem+=(s,e)=>e.DrawDefault=true;
             Controls.Add(table);
             Caption("Public nickname",16,369,175,26,pull.muted);
-            nameBox=new TextBox{Bounds=new Rectangle(16,399,249,32),BackColor=pull.panel,ForeColor=ForeColor,MaxLength=18,Text=pull.nickname!=""?pull.nickname:"Diver"+Guid.NewGuid().ToString("N").Substring(0,6)};
+            nameBox=new TextBox{Bounds=new Rectangle(16,399,249,32),BackColor=pull.panel,ForeColor=ForeColor,MaxLength=18,Text=pull.nickname!=""?pull.nickname:pull.proposed};
             Controls.Add(nameBox);
             join=Btn("Join",276,396,128);leave=Btn("Leave",416,396,128);
             info=Caption("",16,438,528,48,pull.muted);
@@ -162,16 +216,19 @@ partial class Pull {
         }
         async Task Change(bool leaving){
             string name=leaving?"":nameBox.Text.Trim();
-            if(!leaving&&!Regex.IsMatch(name,"^[A-Za-z0-9_]{3,18}$")){info.Text="Use 3–18 letters, digits or underscores.";return;}
-            if(!leaving&&pull.nickname==""&&MessageBox.Show(this,"Your nickname, rank and counts will be public. Joining links your previous and future votes on this installation. You can leave without deleting those votes.","Join leaderboard",MessageBoxButtons.OKCancel,MessageBoxIcon.Information)!=DialogResult.OK)return;
+            if(!leaving&&!ValidName(name)){info.Text="Use 3–18 letters, digits or underscores.";return;}
+            if(!leaving&&pull.nickname==""&&MessageBox.Show(this,"Your nickname, rank and counts will be public. Future contributions count toward your rank. You can leave without deleting those votes.","Join leaderboard",MessageBoxButtons.OKCancel,MessageBoxIcon.Information)!=DialogResult.OK)return;
             changing=true;Buttons(false);info.Text="Saving…";
-            try{await pull.ChangeProfile(name);if(!IsDisposed)await RefreshBoard();}
+            try{await pull.ChangeProfile(name);pull.ShowNickname();if(!IsDisposed)await RefreshBoard();}
             catch(ArgumentException ex){info.Text=ex.Message;}
             catch{info.Text="Unable to finish syncing. Please retry.";}
             finally{changing=false;if(!IsDisposed)Buttons(true);}
         }
     }
-    void ShowStats(){
+    async void ShowStats(){
+        if(paused)return;
+        await profileTask;
+        if(IsDisposed||paused)return;
         paused=true;
         try{using(var f=new Scores(this))f.ShowDialog(this);}finally{paused=false;}
     }

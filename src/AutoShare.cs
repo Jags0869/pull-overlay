@@ -57,7 +57,7 @@ partial class Pull {
             var info=new Label{Bounds=new Rectangle(23,58,445,184),Text=
                 "Pull reads the game monitor locally to detect played words. Matching answers and their tiers become public.\r\n\r\n"+
                 "Each vote includes a question fingerprint and a random ID specific to that question. Screenshots, API keys and past history stay on this PC.\r\n\r\n"+
-                "Uncheck the box to opt out. You can change this in Settings."};
+                "Your nickname and counts are public. Rename in Settings or leave in Stats. Uncheck to disable sharing."};
             var next=new Button{Text="Continue",DialogResult=DialogResult.OK,Bounds=new Rectangle(336,248,132,37),
                 FlatStyle=FlatStyle.Flat,BackColor=mint,ForeColor=BackColor};
             form.Controls.AddRange(new Control[]{choice,info,next});
@@ -116,6 +116,7 @@ partial class Pull {
         try{
             string seed=ReadSeed(),original=question;
             string receipt=Receipt(seed,original,answer);
+            await EnsureNickname();
             for(int attempt=0;attempt<3;attempt++){
                 if(IsDisposed||!contribute.Checked||!watch)return;
                 try{

@@ -12,7 +12,7 @@ export const limits=sqliteTable("limits",{
 });
 
 export const players=sqliteTable("players",{
- id:text("id").primaryKey(),name:text("name").notNull(),handle:text("handle").notNull().unique()
+ id:text("id").primaryKey(),name:text("name").notNull(),handle:text("handle").notNull().unique(),since:integer("since").notNull().default(0)
 });
 export const links=sqliteTable("links",{
  voter:text("voter").primaryKey(),player:text("player").notNull()

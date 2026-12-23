@@ -54,7 +54,7 @@ const scoreSQL = `WITH scores AS (
   SELECT p.name, count(DISTINCT v.question) questions,
          count(DISTINCT v.question || ':' || v.answer_key) answers
   FROM votes v JOIN links l ON l.voter=v.voter JOIN players p ON p.id=l.player
-  GROUP BY p.id
+  WHERE v.changed>=p.since GROUP BY p.id
 ) SELECT rank() OVER (ORDER BY answers DESC) AS place, name, questions, answers
   FROM scores ORDER BY answers DESC,questions DESC,name COLLATE NOCASE LIMIT 100`;
 async function stats(db:D1Database) {
@@ -77,7 +77,7 @@ async function profile(v:any,db:D1Database){
      !v.proofs.every((p:any)=>validToken(p?.question)&&validToken(p?.voter)))return bad();
   const ids=await Promise.all(v.proofs.map((p:any)=>hash(p.question+"|"+p.voter)));
   try {
-    const write=db.prepare("INSERT INTO players(id,name,handle) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,handle=excluded.handle").bind(id,v.name,v.name.toLowerCase());
+    const write=db.prepare("INSERT INTO players(id,name,handle,since) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,handle=excluded.handle").bind(id,v.name,v.name.toLowerCase(),v.futureOnly===true?Date.now():0);
     const claims=ids.map((voter,i)=>db.prepare("INSERT OR IGNORE INTO links(voter,player) SELECT ?,? WHERE EXISTS(SELECT 1 FROM votes WHERE question=? AND voter=?)")
       .bind(voter,id,v.proofs[i].question,voter));
     await db.batch([write,...claims]);

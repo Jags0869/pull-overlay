@@ -21,7 +21,7 @@ export default function Scores(){
  <div className="heading"><h2>Leaderboard</h2><small>{state}</small></div>
  <table><thead><tr><th>#</th><th>Player</th><th>Questions</th><th>Answers</th></tr></thead>
  <tbody>{data?.leaders.map(row=><tr key={row.name}><td>{row.place}</td><td>{row.name}</td><td>{row.questions.toLocaleString()}</td><td>{row.answers.toLocaleString()}</td></tr>)}</tbody></table>
- {data&&!data.leaders.length&&<p className="empty">No ranked contributors yet. Open Stats in Pull to join.</p>}
+ {data&&!data.leaders.length&&<p className="empty">No ranked contributors yet. The first accepted contribution earns a spot.</p>}
  <p>Ranked by distinct answers contributed. Repeating the same answer to the same question counts once. Private contributions count toward the totals.</p>
  </>;
 }

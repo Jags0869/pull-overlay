@@ -1,0 +1,1 @@
+ALTER TABLE `players` ADD `since` integer DEFAULT 0 NOT NULL;

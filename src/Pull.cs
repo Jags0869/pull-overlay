@@ -205,7 +205,7 @@ partial class Pull : Form {
  }
  void FitWindow(){
   if(WindowState==FormWindowState.Minimized||ClientSize.Width<1||ClientSize.Height<1)return;
-  double x=ClientSize.Width/636.0,y=ClientSize.Height/(settingsOpen?684.0:448.0);
+  double x=ClientSize.Width/636.0,y=ClientSize.Height/(settingsOpen?728.0:448.0);
   int px=Math.Max(12,(int)Math.Round(20*Math.Min(x,y)));
   SuspendLayout();
   if(scaled==null||scaled.Size!=px){
@@ -275,7 +275,7 @@ partial class Pull : Form {
   ActionButton("Demo",512,525,108).Click+=(s,e)=>Demo();
   Place(new Label(),"Auto scan sends text to OpenAI. API charges apply.",16,532,490,26).ForeColor=muted;
   InitStats();
-  SetupExtras();SetupSharing();
+  SetupExtras();SetupSharing();SetupNickname();
   var extra=Controls.Cast<Control>().Where(c=>c.Top>=448).ToArray();
   foreach(var c in extra)c.Visible=false;
   settings.Click+=(s,e)=>{

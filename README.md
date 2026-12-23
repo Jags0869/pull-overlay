@@ -43,7 +43,9 @@ Click **Stats** at the bottom of the overlay or visit the [live leaderboard](htt
 
 - **Community** counts all distinct questions and question–answer pairs, including disputed tiers. Multiple people voting on the same pair only add one answer.
 - **Your votes** counts unique questions and answers accepted from this Windows installation since version 1.6.0. It survives restarts and clearing local answer history. It cannot recover votes sent before receipt tracking began.
-- **Leaderboard** ranks the top 100 public contributors by unique answers. Ties share a rank. You can check your counts without joining. Choose a nickname and click **Join** to list your contributions, including earlier receipts on this installation. Click **Leave** to remove your listing without deleting votes. Your nickname appears after your first accepted answer.
+- **Leaderboard** ranks the top 100 public contributors by unique answers. Ties share a rank. Pull automatically registers a random nickname on your first online launch unless you previously left. Existing names are preserved. The public board shows your nickname, rank and counts once you contribute and qualify for the top 100. New profiles start with future contributions only.
+- **Rename** under **Settings → Public nickname → Save**. Use 3–18 letters (A–Z), numbers or underscores. A rename preserves your rank. No account is needed.
+- **Stats → Leave** removes your public profile without deleting votes and prevents automatic rejoining. Use **Rejoin** in Settings to start again. Your local counts can be higher than your ranked counts.
 - **Refresh** updates the live counts and ranking. The website refreshes once a minute. These are contribution counts, not verified game scores.
 
 ## Shared answers

@@ -4,6 +4,8 @@ using System.Linq;
 
 partial class Pull {
     void TestResults(){
+        if(!NeedsName(null)||NeedsName("")||NeedsName("Existing")||ValidName("x")||ValidName("bad name")||
+           !Enumerable.Range(0,256).Select(i=>RandomNick()).All(ValidName))throw new Exception("Nickname checks");
         if(!DefaultSharing(null,null)||!DefaultSharing(null,1)||!DefaultSharing(1,1)||
            DefaultSharing(null,0)||DefaultSharing(0,null)||DefaultSharing(0,1)||DefaultSharing(1,0)||
            DefaultSharing(0,0)||DefaultSharing("invalid",1))throw new Exception("Sharing default failed");

@@ -1,0 +1,4 @@
+Pull uses the first 200,000 lines of the English 2018 FrequencyWords list by Hermit Dave, based on OpenSubtitles2018.
+Source https://github.com/hermitdave/FrequencyWords/blob/master/content/2018/en/en_full.txt
+The excerpt is included as assets/words.txt and distributed under CC BY-SA 4.0.
+https://creativecommons.org/licenses/by-sa/4.0/

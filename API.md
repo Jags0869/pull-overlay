@@ -1,0 +1,34 @@
+# OpenAI API guide
+
+## Connect your account
+
+1. [Create a project key](https://platform.openai.com/api-keys) and check [API billing](https://platform.openai.com/settings/organization/billing/overview). Review [current model pricing](https://developers.openai.com/api/docs/models/gpt-4.1-mini) before enabling Auto scan.
+2. Paste the key alone in **Settings**. Pull saves it automatically for the current Windows user. **Verify** checks model access. A successful check does not guarantee available quota for generation.
+3. Try **Ask** with a short question. View usage in the [API dashboard](https://platform.openai.com/usage).
+
+You can also supply `OPENAI_API_KEY` in the process environment before startup. The saved key takes precedence. **Forget key** removes the saved value and disables environment fallback on this account. It does not revoke the key on OpenAI or modify the environment variable.
+
+## Requests
+
+Pull connects directly to `https://api.openai.com` using a bearer token. There is no separate Pull server. Each user supplies their own key.
+
+| Action | Method and path | Details |
+| --- | --- | --- |
+| Verify | [GET /v1/models/gpt-4.1-mini](https://developers.openai.com/api/reference/resources/models/methods/retrieve) | Reads model metadata. No question is sent. |
+| Ask, Scan, Auto scan | [POST /v1/chat/completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) | Sends a fixed ranking instruction and the typed or recognized question. |
+
+For generation, Pull uses `gpt-4.1-mini`, streaming, temperature 0.25 and a 900-token output limit. It asks for one answer per line in the form `score|type|answer`, for example `92|E|Tuvalu`. W denotes a word and E an entity. The model estimates rarity from 0 to 100. The client parses streamed text, removes duplicates, adjusts scores using local word frequencies and assigns each entry to the nearest available slot. Fewer than 30 answers can appear.
+
+Windows OCR runs locally. The app sends recognized text to OpenAI, never the screenshot. Auto scan checks for two matching readings and filters minor text changes. Use F8 to force a fresh request if a similar question is skipped. Stop cancels the local request but usage may already have accrued.
+
+## Privacy and troubleshooting
+
+The key is stored under `HKCU\Software\PullOverlay` using Windows DPAPI for the current user. Other software running as that user could decrypt it. Position, size, scan area and Auto scan preference are ordinary registry settings. Keep keys, registry exports and unredacted screenshots out of issues and commits. [Rotate exposed keys](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety).
+
+| Symptom | What to check |
+| --- | --- |
+| 401 | Check that the full active key was pasted without a prefix. |
+| 403 or 404 | Check project permissions and model availability. A restricted key may lack model-read permission for Verify. |
+| 429 | Check quota, billing and rate limits before retrying. |
+| No detected text | Check your Windows OCR language, the crop and whether another window covers the question. |
+| Connection timeout | Check connectivity to the OpenAI API, proxy settings and service status. |

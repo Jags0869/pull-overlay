@@ -48,7 +48,20 @@ cd pull-overlay
 
 The build runs offline checks for OCR, duplicate questions, ranking, stable answer slots and layout scaling. Generated files stay under `work/`. [Pull.cs](src/Pull.cs) contains the overlay and self-tests. [Launcher.cs](src/Launcher.cs) loads the embedded app or a locally installed update.
 
-To update existing launchers on your Windows account, run `.\build.ps1 -UpdateLocal` from a trusted checkout and reopen Pull. The launcher prioritizes the local package in `%LOCALAPPDATA%\PullOverlay\current.pack`. It does not fetch releases from the internet. To return to the embedded build, close Pull and rename that package. The launcher falls back to the built-in version if it cannot read the package.
+## Automatic updates
+
+**Already using 1.0 or 1.1?** Download [Pull.exe](https://github.com/Jags0869/pull-overlay/releases/latest/download/Pull.exe) once and replace the old launcher. Those builds have no online update check. Your existing settings are retained.
+
+On each normal launch, Pull checks the latest stable GitHub release. A newer overlay is downloaded, verified and loaded on that same launch. The launcher remains in place. You can start the bundled build without networking or cached updates using `Pull.exe --offline` (this skips the updater only, not API requests by the overlay).
+
+- The launcher requests only public GitHub assets. No API key, question text or screen data goes to GitHub. GitHub receives normal network request information.
+- The updater verifies a signed version and SHA-256 digest using the bundled public key. It ignores older releases. The Windows executable itself is not Authenticode-signed.
+- If GitHub is unavailable or verification fails, Pull uses the last valid cached version or the built-in overlay. The check times out after four seconds and a new package download has a separate 30-second limit.
+- The cache and last check result are in `%LOCALAPPDATA%\PullOverlay\verified.pack` and `update-status.txt`. Old unsigned local packages are ignored. Launcher changes, including a new verification key, require replacing Pull.exe.
+
+### Publishing updates
+
+The maintainer increments both version attributes in `src/Launcher.cs`, runs `.\build.ps1`, then `.\sign-release.ps1` and `.\test-updates.ps1`. The signing script requires the original Windows user key. It is not in the repository. Publish the three files from `work` (Pull.exe, Pull.package, Pull.update) together as a stable release tagged vMAJOR.MINOR.PATCH. Keep the release URL and asset names unchanged. Run `.\test-updates.ps1 -Live` to verify the public download. The live check uses a separate test cache and does not launch the downloaded app.
 
 Run `icon.ps1` to regenerate the logo and multi-size Windows icon from the pixel design.
 

@@ -246,7 +246,7 @@ class Pull : Form {
  }
  Pull(){
   using(var icon=typeof(Pull).Assembly.GetManifestResourceStream("Pull.ico"))Icon=new Icon(icon,32,32);
-  Text="Pull";TopMost=true;BackColor=Color.FromArgb(5,10,20);
+  Text="Pull 1.2.0";TopMost=true;BackColor=Color.FromArgb(5,10,20);
   ForeColor=Color.FromArgb(232,241,255);Font=GameFont();ClientSize=new Size(636,448);
   FormBorderStyle=FormBorderStyle.Sizable;AutoScaleMode=AutoScaleMode.None;MinimumSize=SizeFromClientSize(new Size(480,356));MaximizeBox=true;DoubleBuffered=true;
   var settings=ActionButton("Settings",514,14,106);

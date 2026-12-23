@@ -1,8 +1,8 @@
 <img src="assets/logo.png" width="80" alt="Pull pixel fish">
 
-# Pull
+# Pull | Krillion cheat word guesser
 
-A resizable, always-on-top Windows overlay for [Krillion](https://krillion.io). Pull reads a selected screen area with Windows OCR and asks OpenAI for up to 30 suggestions. Answers appear as they arrive and stay in their original slots. Click one to copy it.
+**Pull is a cheat word guesser for [Krillion](https://krillion.io).** It gives you answers during live play. The Windows overlay reads the question on your screen, looks up past results and asks OpenAI for up to 30 guesses. It estimates which words will score highest and can hide answers you or another player already used. Click a word to copy it.
 
 ![Pull showing a sample country question and three columns of answers](assets/demo.png)
 
@@ -37,20 +37,17 @@ The overlay remembers its size, position, capture rectangle and Auto scan settin
 
 ## Shared answers
 
-Every copy downloads the public [community database](https://github.com/Jags0869/pull-overlay/blob/community/answers.json) at startup and every ten minutes. **Settings → Sync community** refreshes it on demand. No login is needed to read it. Pull searches the downloaded data locally, so GitHub does not receive your current game question during lookup.
+Pull downloads the [community results](https://pull-community-answers.dosanjhjagsharn872.chatgpt.site/api/v1/answers) when it opens and every ten minutes. Use **Settings → Sync community** for a fresh copy. Teal marks your own records and purple marks community reports. Hover to see votes. Pull prefers your saved results, then community answers, then AI guesses.
 
-Teal backgrounds mark personal results and purple backgrounds mark community results. Hover to see the vote count. Local records take precedence. Community answers come before AI guesses, and answers with multiple agreeing contributors get priority. A single report can be wrong. These are player reports, not official game data.
+### Automatic contributions
 
-### Contribute a result
+Turn on **Settings → Auto-contribute** once. This also enables the played-word reader. Select the question area and use F8 or Auto scan. No GitHub account, form or per-round submission is needed.
 
-1. Save a tier you saw in the game. Check the question, spelling and tier in **History**. Never submit guesses or personal information.
-2. Select up to ten saved rows using Ctrl or Shift and choose **Share selected**. Review every line. Confirm to copy just those rows to the clipboard and open a new GitHub issue.
-3. Sign in to GitHub and paste into the description. Keep the title **[Pull] Answer report** and the code block intact. Submit the issue and leave it open. Your report and GitHub username will be public.
-4. GitHub Actions updates the shared list. Allow a few minutes for processing and caching. You can edit your issue to correct a result or close it to withdraw your votes. Closing an issue does not erase its public history, older snapshots or cached copies.
+Pull votes only when it sees a matching suggested answer with a tier or qualifying score twice for the same scanned question. It does not upload old history, typed prompts, unplayed guesses or screenshots. A vote contains the public answer, tier, a fingerprint of the question and an installation-specific code that changes with the question. A known question can be matched to its fingerprint. Read [the data guide](API.md#community-data) before enabling it.
 
-Each GitHub account gets one vote per normalized question and answer. The highest-numbered open report from that account wins. A tier must have more than half of the votes. Ties are omitted. Closed reports and reports labeled `invalid` or `spam` are excluded. The public snapshot includes only questions, answers, tiers and counts.
+Each installation counts once for an answer on a given question. A later observation can update its vote. Tiers need a strict majority. A single vote can appear and a tie hides the result. Screen recognition can be wrong and independent installations are not verified players.
 
-See [community/aggregate.mjs](community/aggregate.mjs) and the [workflow](.github/workflows/community.yml). Run `node community/aggregate.mjs --test` for the aggregation tests. Use the workflow dispatch button on main to rebuild the data if a run fails.
+Turn off Auto-contribute to stop new contributions. Previously shared votes may remain. The [community service](community/service) replaces the old GitHub issue submission process.
 
 ## Answer history and played words
 
@@ -92,7 +89,7 @@ On each normal launch, Pull checks the latest stable GitHub release. A newer ove
 
 ### Publishing updates
 
-The maintainer increments both version attributes in `src/Launcher.cs`, runs `.\build.ps1`, then `.\sign-release.ps1` and `.\test-updates.ps1`. The signing script requires the original Windows user key. It is not in the repository. Publish the three files from `work` (Pull.exe, Pull.package, Pull.update) together as a stable release tagged vMAJOR.MINOR.PATCH. Keep the release URL and asset names unchanged. Run `.\test-updates.ps1 -Live` to verify the public download. The live check uses a separate test cache and does not launch the downloaded app.
+The maintainer updates AppVersion in src/History.cs and both version attributes in `src/Launcher.cs`, runs `.\build.ps1`, then `.\sign-release.ps1` and `.\test-updates.ps1`. The signing script requires the original Windows user key. It is not in the repository. Publish the three files from `work` (Pull.exe, Pull.package, Pull.update) together as a stable release tagged vMAJOR.MINOR.PATCH. Keep the release URL and asset names unchanged. Run `.\test-updates.ps1 -Live` to verify the public download. The live check uses a separate test cache and does not launch the downloaded app.
 
 Run `icon.ps1` to regenerate the logo and multi-size Windows icon from the pixel design.
 

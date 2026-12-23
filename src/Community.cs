@@ -18,7 +18,7 @@ public sealed class SharedRow {
 }
 
 partial class Pull {
-    static readonly string sharedFile=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"PullOverlay","community.json");
+    static readonly string sharedFile=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"PullOverlay","community-v2.json");
     Dictionary<string,List<SharedRow>> community=new Dictionary<string,List<SharedRow>>();
     readonly Label syncInfo=new Label();
     bool syncing;
@@ -28,14 +28,14 @@ partial class Pull {
     }
     static Dictionary<string,List<SharedRow>> DecodeCommunity(string text){
         var data=new JavaScriptSerializer{MaxJsonLength=8100000,RecursionLimit=8}.Deserialize<SharedRow[]>(text);
-        if(data==null||data.Any(r=>r==null||!Shareable(r.question,240)||!Shareable(r.answer,100)||
+        if(data==null||data.Any(r=>r==null||!Regex.IsMatch(r.question??"","^[a-f0-9]{64}$")||!Shareable(r.answer,100)||
             r.tier<0||r.tier>5||r.votes<1||r.total<r.votes||r.votes<=r.total/2))throw new InvalidDataException();
         return data.GroupBy(r=>ResultBook.Key(r.question)).ToDictionary(g=>g.Key,g=>g.OrderByDescending(r=>r.votes>=2)
             .ThenByDescending(r=>r.tier).ThenByDescending(r=>r.votes).ToList());
     }
     IEnumerable<SharedRow> Shared(string q){
         List<SharedRow> rows;
-        return community.TryGetValue(ResultBook.Key(q),out rows)?rows:Enumerable.Empty<SharedRow>();
+        return community.TryGetValue(QuestionId(q),out rows)?rows:Enumerable.Empty<SharedRow>();
     }
     SharedRow PublicAnswer(string q,string a){
         return Shared(q).FirstOrDefault(r=>ResultBook.Key(r.answer)==ResultBook.Key(a));
@@ -49,7 +49,7 @@ partial class Pull {
         using(var client=new HttpClient{Timeout=TimeSpan.FromSeconds(12),MaxResponseContentBufferSize=8000000}){
             client.DefaultRequestHeaders.UserAgent.ParseAdd("PullOverlay/"+AppVersion);
 
-            return await client.GetStringAsync("https://raw.githubusercontent.com/Jags0869/pull-overlay/community/answers.json").ConfigureAwait(false);
+            return await client.GetStringAsync(Service+"/answers").ConfigureAwait(false);
         }
     }
     void IncludeCommunity(){
@@ -90,20 +90,5 @@ partial class Pull {
         poll.Tick+=async(s,e)=>await SyncAnswers();
         Shown+=async(s,e)=>{poll.Start();await SyncAnswers();};
         FormClosed+=(s,e)=>poll.Dispose();
-    }
-    static string Report(ResultRow[] rows){
-        if(rows.Length<1||rows.Length>10)throw new ArgumentException("Select 1 to 10 saved results.");
-        if(rows.Any(r=>!Shareable(r.Question,240)||!Shareable(r.Answer,100)))throw new ArgumentException("Check for private data, links, long text or unsupported characters.");
-        return "```text\n"+string.Join("\n",rows.Select(r=>r.Question+" | "+r.Answer+" | "+TierNames[r.Tier]))+"\n```";
-    }
-    static void Contribute(Form owner,ResultRow[] rows){
-        try{
-            string report=Report(rows);
-            string message="Copy these results and open GitHub? Paste into the issue description and submit to publish under your GitHub username. Public copies can persist. Only share real game results.\n\n"+report;
-            if(MessageBox.Show(owner,message,"Review public contribution",MessageBoxButtons.OKCancel,MessageBoxIcon.Information,MessageBoxDefaultButton.Button2)!=DialogResult.OK)return;
-            Clipboard.SetText(report);
-            System.Diagnostics.Process.Start("https://github.com/Jags0869/pull-overlay/issues/new?title=%5BPull%5D%20Answer%20report");
-        }catch(ArgumentException ex){MessageBox.Show(owner,ex.Message);}
-        catch{MessageBox.Show(owner,"Could not copy and open GitHub. Check your clipboard and browser.");}
     }
 }

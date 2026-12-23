@@ -62,6 +62,7 @@ partial class Pull {
             // Plain words and new results must persist across two frames.
             if(!priorHits.Contains(signature)&&(t<0||slot<0))continue;
             if(t>=0)SaveResult(question,a,t,false);
+            if(t>=0&&slot>=0&&priorHits.Contains(signature))OfferVote(a,t);
             HidePlayed(a);
         }
         priorHits=hits;

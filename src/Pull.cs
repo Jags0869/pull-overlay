@@ -258,7 +258,7 @@ partial class Pull : Form {
   ActionButton("Forget key",512,481,108).Click+=(s,e)=>ForgetKey();
   ActionButton("Demo",512,525,108).Click+=(s,e)=>Demo();
   Place(new Label(),"Auto scan sends text to OpenAI. API charges apply.",16,532,490,26).ForeColor=muted;
-  SetupExtras();
+  SetupExtras();SetupSharing();
   var extra=Controls.Cast<Control>().Where(c=>c.Top>=448).ToArray();
   foreach(var c in extra)c.Visible=false;
   settings.Click+=(s,e)=>{

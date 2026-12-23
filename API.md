@@ -41,12 +41,19 @@ After the local frequency adjustment, scores below 25 predict Plankton, 25 to be
 
 The optional played-word reader uses Windows OCR on the game monitor. It processes frames in memory and does not upload them. Only the typed or selected question goes to OpenAI for suggestions. A crop containing unrelated text can still send that text as a question. Disable scanning before switching to private content.
 
-Pull stores result records in `%LOCALAPPDATA%\PullOverlay\results.dat` encrypted with Windows DPAPI. Records contain a question, answer, tier and whether the entry was saved manually. No screenshots or complete OCR transcripts are stored. OCR can mistake unrelated visible words for an answer. Use History to remove incorrect records, or close Pull and delete that file to clear all results. Private history stays on your PC unless you choose specific records to share. The setting for the played-word reader is stored under the same registry key as the other preferences.
+Pull stores result records in `%LOCALAPPDATA%\PullOverlay\results.dat` encrypted with Windows DPAPI. Records contain a question, answer, tier and whether the entry was saved manually. No screenshots or complete OCR transcripts are stored. OCR can mistake unrelated visible words for an answer. Use History to remove incorrect records, or close Pull and delete that file to clear all results. The history file stays on your PC. Optional auto-contribution sends eligible new results separately. The setting for the played-word reader is stored under the same registry key as the other preferences.
 
 Manual update checks contact the public GitHub release URLs using the same signature verification as startup checks. They do not use your OpenAI key.
 
 ## Community data
 
-Pull periodically downloads the same public JSON file for every user from `raw.githubusercontent.com/Jags0869/pull-overlay/community/answers.json`. The last good copy is cached in `%LOCALAPPDATA%\PullOverlay\community.json`. It is public, separate from your encrypted history and available offline. The download does not contain your question in the URL or use any API keys. GitHub receives normal network request metadata.
+Pull uses the [community service](https://pull-community-answers.dosanjhjagsharn872.chatgpt.site). It requires no GitHub login or OpenAI credentials. The service provider receives normal network metadata such as IP addresses.
 
-Sharing is optional. **History → Share selected** copies chosen results to the clipboard and opens GitHub with a fixed issue title. You must paste and submit the public report yourself. Clipboard history or synchronization may retain copied data. Never include secrets, screen captures or private text. The GitHub workflow counts votes by account and publishes aggregate records. It does not add contributor identities to the JSON file. See the [contribution guide](README.md#contribute-a-result).
+- GET `/api/v1/answers` returns the latest majority results with a question fingerprint, public answer, tier index, agreeing votes and total votes. The last valid copy is cached in `%LOCALAPPDATA%\PullOverlay\community-v2.json`. Lookup runs locally. The server returns at most 15,000 rows.
+- POST `/api/v1/vote` accepts JSON fields `question`, `answer`, `tier` and `voter`. Tiers 0 through 5 follow the order in the README. A tier of -1 withdraws that voter's record. The service validates inputs, limits requests per network and minute, and updates an existing vote for the same question, normalized answer and voter.
+
+Auto-contribution starts off for new users. Enable it in Settings to automatically share matching new results from scanned questions. The reader looks for a repeated answer and tier or score. It requires a match to a suggestion and excludes manual entries. It can still misread a result. The app retries temporary failures during the session without uploading a backlog.
+
+The question ID is SHA-256 of `pull-v1:` followed by the normalized prompt. Anyone with a candidate question can compute the same fingerprint. A random installation seed protected by Windows DPAPI produces a per-question voter code with HMAC-SHA256. The seed stays on your PC. The service stores a hash of the code and question ID, the public answer, normalized answer, tier and time. The public list excludes voter codes. Neither the screenshot nor the OpenAI key is sent to this service.
+
+Turning off Auto-contribute stops new submissions. Deleting local history does not delete previously submitted votes. Cached copies may persist.

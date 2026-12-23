@@ -37,6 +37,15 @@ The overlay remembers its size, position, capture rectangle and Auto scan settin
 
 **Auto scan resumes on launch** when the saved area and key are available. It can send text from other windows occupying that rectangle. Turn it off or press **Stop** before switching to private content. Each new question can incur API charges.
 
+## Stats and leaderboard
+
+Click **Stats** at the bottom of the overlay or visit the [live leaderboard](https://pull-community-answers.dosanjhjagsharn872.chatgpt.site).
+
+- **Community** counts all distinct questions and question–answer pairs, including disputed tiers. Multiple people voting on the same pair only add one answer.
+- **Your votes** counts unique questions and answers accepted from this Windows installation since version 1.6.0. It survives restarts and clearing local answer history. It cannot recover votes sent before receipt tracking began.
+- **Leaderboard** ranks the top 100 public contributors by unique answers. Ties share a rank. You can check your counts without joining. Choose a nickname and click **Join** to list your contributions, including earlier receipts on this installation. Click **Leave** to remove your listing without deleting votes. Your nickname appears after your first accepted answer.
+- **Refresh** updates the live counts and ranking. The website refreshes once a minute. These are contribution counts, not verified game scores.
+
 ## Shared answers
 
 Pull downloads the [community results](https://pull-community-answers.dosanjhjagsharn872.chatgpt.site/api/v1/answers) when it opens and every ten minutes. Use **Settings → Sync community** for a fresh copy. Teal marks your own records and purple marks community reports. Hover to see votes. Pull prefers your saved results, then community answers, then AI guesses.

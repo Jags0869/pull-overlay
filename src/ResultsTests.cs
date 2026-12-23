@@ -37,6 +37,22 @@ partial class Pull {
         if(!slots.Any(l=>l.Text=="Mars"))throw new Exception("Community lookup");
         string vote=VoteBody("private-seed",q,"Tuvalu",4);
         if(vote.Contains(q)||vote.Contains("private-seed")||!vote.Contains("Tuvalu")||vote!=VoteBody("private-seed",q,"Tuvalu",4)||AllowedWord("name@example.com"))throw new Exception("Contribution privacy");
+        string receipt=Receipt("test",q,"Tuvalu");
+        receipts.Add(receipt);
+        receipts.Add(Receipt("test","NAME A COUNTRY?","tuvalu"));
+        receipts.Add(Receipt("test",q,"Belize"));
+        if(receipts.Count!=2||SubmittedQuestions().Length!=1)throw new Exception("Distinct contribution count");
+        if(vote.Contains("player")||!VoteBody("private-seed",q,"Tuvalu",4,true).Contains("player"))throw new Exception("Profile privacy");
+        using(var f=new Scores(this)){
+            f.StartPosition=System.Windows.Forms.FormStartPosition.Manual;
+            f.Location=new System.Drawing.Point(-20000,-20000);
+            f.Show();f.Render(new Totals{questions=1,answers=2,leaders=new[]{new BoardEntry{place=1,name="Example",questions=1,answers=2}}});
+            f.Update();
+            using(var shot=new System.Drawing.Bitmap(f.Width,f.Height)){
+                f.DrawToBitmap(shot,new System.Drawing.Rectangle(System.Drawing.Point.Empty,f.Size));shot.Save("work/stats.png");
+            }
+        }
+        receipts.Clear();
         sample[0].total=2;
         try{DecodeCommunity(json.Serialize(sample));throw new Exception("Tie accepted");}catch(InvalidDataException){}
         community.Clear();

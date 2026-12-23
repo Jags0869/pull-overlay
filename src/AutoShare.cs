@@ -31,12 +31,11 @@ partial class Pull {
             return Hex(bytes);
         }
     }
-    static string VoteBody(string seed,string q,string answer,int tier){
+    static string VoteBody(string seed,string q,string answer,int tier,bool joined=false){
         string id=QuestionId(q);
-        using(var mac=new HMACSHA256(Encoding.ASCII.GetBytes(seed))){
-            string voter=Hex(mac.ComputeHash(Encoding.ASCII.GetBytes(id)));
-            return json.Serialize(new {question=id,answer=answer,tier=tier,voter=voter});
-        }
+        var data=new Dictionary<string,object>{{"question",id},{"answer",answer},{"tier",tier},{"voter",Code(seed,id)}};
+        if(joined)data.Add("player",PlayerKey(seed));
+        return json.Serialize(data);
     }
     static bool AllowedWord(string answer){
         return Shareable(answer,72)&&Regex.IsMatch(answer,@"^[\p{L}\p{M}\p{N} .&'’#+,\-]+$")&&
@@ -115,14 +114,17 @@ partial class Pull {
         string signature=QuestionId(question)+"|"+ResultBook.Key(answer);
         if(!sentVotes.Add(signature))return;
         try{
-            string payload=VoteBody(ReadSeed(),question,answer,tier);
+            string seed=ReadSeed(),original=question;
+            string receipt=Receipt(seed,original,answer);
             for(int attempt=0;attempt<3;attempt++){
                 if(IsDisposed||!contribute.Checked||!watch)return;
                 try{
+                    string payload=VoteBody(seed,original,answer,tier,nickname!="");
                     using(var body=new StringContent(payload,Encoding.UTF8,"application/json"))
                     using(var reply=await reports.PostAsync(Service+"/vote",body)){
                         if(reply.IsSuccessStatusCode && (await reply.Content.ReadAsStringAsync()).Contains("\"accepted\":true")){
                             if(!IsDisposed)syncInfo.Text="Community vote saved";
+                            RecordReceipt(receipt);
                             return;
                         }
                         if((int)reply.StatusCode==400)break;

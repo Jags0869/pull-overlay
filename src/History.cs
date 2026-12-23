@@ -10,7 +10,7 @@ using Microsoft.Win32;
 using Windows.Media.Ocr;
 
 partial class Pull {
-    const string AppVersion="1.5.2";
+    const string AppVersion="1.6.0";
     readonly ResultBook book=new ResultBook(testing?null:Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"PullOverlay","results.dat"));
     readonly CheckBox filter=new CheckBox();
     readonly HashSet<string> played=new HashSet<string>();

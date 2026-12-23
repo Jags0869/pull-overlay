@@ -274,6 +274,7 @@ partial class Pull : Form {
   ActionButton("Forget key",512,481,108).Click+=(s,e)=>ForgetKey();
   ActionButton("Demo",512,525,108).Click+=(s,e)=>Demo();
   Place(new Label(),"Auto scan sends text to OpenAI. API charges apply.",16,532,490,26).ForeColor=muted;
+  InitStats();
   SetupExtras();SetupSharing();
   var extra=Controls.Cast<Control>().Where(c=>c.Top>=448).ToArray();
   foreach(var c in extra)c.Visible=false;
@@ -300,7 +301,8 @@ partial class Pull : Form {
   Field(prompt,16,60,508);
   ActionButton("Ask",532,60,88,true).Click+=async(s,e)=>await Ask(prompt.Text);
   prompt.KeyDown+=async(s,e)=>{if(e.KeyCode==Keys.Enter){e.SuppressKeyPress=true;await Ask(prompt.Text);}};
-  Place(status,"Select the question area to begin.",16,406,604,41).ForeColor=muted;
+  Place(status,"Select the question area to begin.",16,406,494,41).ForeColor=muted;
+  ActionButton("Stats",516,409,104).Click+=(s,e)=>ShowStats();
   State("No key",muted);
   if(!testing){RestoreKey();RestoreArea();RestoreAuto();}
   ResizeEnd+=(s,e)=>SavePosition();

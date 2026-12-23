@@ -10,3 +10,10 @@ export const votes=sqliteTable("votes",{
 export const limits=sqliteTable("limits",{
  bucket:text("bucket").primaryKey(),minute:integer("minute").notNull(),hits:integer("hits").notNull()
 });
+
+export const players=sqliteTable("players",{
+ id:text("id").primaryKey(),name:text("name").notNull(),handle:text("handle").notNull().unique()
+});
+export const links=sqliteTable("links",{
+ voter:text("voter").primaryKey(),player:text("player").notNull()
+},t=>[index("by_player").on(t.player)]);

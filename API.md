@@ -57,3 +57,11 @@ Auto-contribution is checked by default for players without a saved choice. Pull
 The question ID is SHA-256 of `pull-v1:` followed by the normalized prompt. Anyone with a candidate question can compute the same fingerprint. A random installation seed protected by Windows DPAPI produces a per-question voter code with HMAC-SHA256. The seed stays on your PC. The service stores a hash of the code and question ID, the public answer, normalized answer, tier and time. The public list excludes voter codes. Neither the screenshot nor the OpenAI key is sent to this service.
 
 Turning off Auto-contribute stops new submissions. Deleting local history does not delete previously submitted votes. Cached copies may persist.
+
+## Contribution statistics and optional leaderboard
+
+GET `/api/v1/stats` returns counts for distinct questions and question–answer pairs across the entire votes table, plus up to 100 ranked nicknames and their counts. These include votes without majority agreement and are independent of the capped answers snapshot. Players tied on total answers share the same rank. The server derives rankings from stored votes, never from client-supplied point totals.
+
+Starting with 1.6.0, accepted submissions leave a local receipt in `%LOCALAPPDATA%\PullOverlay\receipts.txt`. Each line contains a question fingerprint and a keyed digest of the normalized answer under that question. The file contains no raw answer text. Personal counts are local to this Windows installation. Removing the file loses your local count. A lost installation seed cannot be recovered from a nickname.
+
+Joining is optional and separate from auto-contribution. POST `/api/v1/profile` registers a nickname and links the per-question codes for previous contributions using a private installation token. Subsequent votes from a joined player include this token. The service stores a hash of it. This links the player's votes across questions. The public board shows only nickname, rank and counts. Leave through Stats to delete the profile and vote links. This keeps the underlying votes, does not disable auto-contribution, and cannot erase copies of previous public listings.

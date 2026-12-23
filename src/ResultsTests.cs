@@ -1,0 +1,32 @@
+using System;
+using System.IO;
+using System.Linq;
+
+partial class Pull {
+    void TestResults(){
+        string q="Name a country";
+        ResetRound(q,false);
+        PlacePick("Tuvalu",2,50);PlacePick("New Zealand",0,10);PlacePick("India",0,11);
+        Observe(new[]{"Emma: Tuvalu Deep Cut 85","You: New Zealand","Indiana","Player: Belize Rare 60","Denmark 85"});
+        Observe(new[]{"You: New Zealand","Indiana","Player: Belize Rare 60","Denmark 85"});
+        if(book.Lookup(q,"Tuvalu").Tier!=4||book.Lookup(q,"Belize").Tier!=3||book.For(q).Count()!=2||
+           !played.Contains("new zealand")||played.Contains("india"))throw new Exception("History matching");
+        PlacePick("Belize",3,50);
+        if(slots.Any(l=>l.Text=="Belize"))throw new Exception("Played result returned");
+        SaveResult(q,"Tuvalu",5,true);
+        SaveResult(q,"Tuvalu",0,false);
+        ResetRound("Name a city",false);
+        if(slots.Any(l=>l.Tag!=null))throw new Exception("Mixed questions");
+        ResetRound("Name a country?",false);
+        if(slots[29].Text!="Tuvalu"||markers[29].Text!="100"||!slots[29].Enabled)throw new Exception("Recall");
+        string file=Path.GetFullPath("work/test-"+Guid.NewGuid().ToString("N")+".dat");
+        try{
+            var db=new ResultBook(file);
+            for(int t=0;t<6;t++)db.Set(q,"test"+t,t,true);
+            var loaded=new ResultBook(file);
+            if(loaded.For(q).Count()!=6||loaded.Lookup(q,"test2").Tier!=2)throw new Exception("Persistence");
+            loaded.Set(q,"test2",-1,true);
+            if(new ResultBook(file).For(q).Count()!=5)throw new Exception("Forget");
+        }finally{if(File.Exists(file))File.Delete(file);}
+    }
+}

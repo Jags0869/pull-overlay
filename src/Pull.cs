@@ -17,13 +17,14 @@ using Windows.Media.Ocr;
 using Windows.Storage.Streams;
 using Windows.Graphics.Imaging;
 
-class Pull : Form {
+partial class Pull : Form {
  static bool testing;
  [DllImport("user32",CharSet=CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr h,int msg,IntPtr w,string text);
  [DllImport("user32")] static extern bool SetProcessDPIAware();
  [DllImport("user32")] static extern bool RegisterHotKey(IntPtr h,int id,uint mod,uint key);
  static async Task<T> Finish<T>(Windows.Foundation.IAsyncOperation<T> op){while(op.Status==Windows.Foundation.AsyncStatus.Started)await Task.Delay(8);return op.GetResults();}
- static async Task<string> Read(Bitmap b){
+ static async Task<string> Read(Bitmap b){return (await Recognize(b)).Text.Trim();}
+ static async Task<OcrResult> Recognize(Bitmap b){
   var engine=OcrEngine.TryCreateFromUserProfileLanguages();
   if(engine==null) throw new Exception("Install Windows OCR for your language.");
   using(var s=new InMemoryRandomAccessStream()){
@@ -33,7 +34,7 @@ class Pull : Form {
    }
    s.Seek(0); var decoder=await Finish<BitmapDecoder>(BitmapDecoder.CreateAsync(s));
    using(var img=await Finish<SoftwareBitmap>(decoder.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8,BitmapAlphaMode.Ignore)))
-    return (await Finish<OcrResult>(engine.RecognizeAsync(img))).Text.Trim();
+    return (await Finish<OcrResult>(engine.RecognizeAsync(img)));
   }
  }
  TextBox key=new TextBox(), prompt=new TextBox();
@@ -188,7 +189,7 @@ class Pull : Form {
  }
  void FitWindow(){
   if(WindowState==FormWindowState.Minimized||ClientSize.Width<1||ClientSize.Height<1)return;
-  double x=ClientSize.Width/636.0,y=ClientSize.Height/(settingsOpen?574.0:448.0);
+  double x=ClientSize.Width/636.0,y=ClientSize.Height/(settingsOpen?644.0:448.0);
   int px=Math.Max(12,(int)Math.Round(20*Math.Min(x,y)));
   SuspendLayout();
   if(scaled==null||scaled.Size!=px){
@@ -246,7 +247,7 @@ class Pull : Form {
  }
  Pull(){
   using(var icon=typeof(Pull).Assembly.GetManifestResourceStream("Pull.ico"))Icon=new Icon(icon,32,32);
-  Text="Pull 1.2.0";TopMost=true;BackColor=Color.FromArgb(5,10,20);
+  Text="Pull "+AppVersion;TopMost=true;BackColor=Color.FromArgb(5,10,20);
   ForeColor=Color.FromArgb(232,241,255);Font=GameFont();ClientSize=new Size(636,448);
   FormBorderStyle=FormBorderStyle.Sizable;AutoScaleMode=AutoScaleMode.None;MinimumSize=SizeFromClientSize(new Size(480,356));MaximizeBox=true;DoubleBuffered=true;
   var settings=ActionButton("Settings",514,14,106);
@@ -257,6 +258,7 @@ class Pull : Form {
   ActionButton("Forget key",512,481,108).Click+=(s,e)=>ForgetKey();
   ActionButton("Demo",512,525,108).Click+=(s,e)=>Demo();
   Place(new Label(),"Auto scan sends text to OpenAI. API charges apply.",16,532,490,26).ForeColor=muted;
+  SetupExtras();
   var extra=Controls.Cast<Control>().Where(c=>c.Top>=448).ToArray();
   foreach(var c in extra)c.Visible=false;
   settings.Click+=(s,e)=>{
@@ -274,9 +276,10 @@ class Pull : Form {
   };
   key.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Enter){e.SuppressKeyPress=true;check.PerformClick();}};
   ActionButton("Select area",16,14,115).Click+=(s,e)=>SelectArea();
-  ActionButton("Scan  F8",139,14,102).Click+=async(s,e)=>await Scan(true);
-  Place(auto,"Auto scan",261,14,130,34);auto.Cursor=Cursors.Hand;
+  ActionButton("Scan F8",139,14,92).Click+=async(s,e)=>await Scan(true);
+  Place(auto,"Auto scan",243,14,111,34);auto.Cursor=Cursors.Hand;
   auto.FlatStyle=FlatStyle.Flat;
+  ActionButton("History",354,14,74).Click+=(s,e)=>History();
   ActionButton("Stop",432,14,74).Click+=(s,e)=>{Stop();SaveAuto();};
   Field(prompt,16,60,508);
   ActionButton("Ask",532,60,88,true).Click+=async(s,e)=>await Ask(prompt.Text);
@@ -287,6 +290,7 @@ class Pull : Form {
   ResizeEnd+=(s,e)=>SavePosition();
   FormClosing+=(s,e)=>{SavePosition();};
   auto.CheckedChanged+=(s,e)=>{
+   if(boardScan)watch=auto.Checked;
    auto.ForeColor=auto.Checked?mint:ForeColor;
    status.Text=auto.Checked?"Auto scan on":"Auto scan off";
    SaveAuto();
@@ -307,12 +311,14 @@ class Pull : Form {
    var marker=markers[i]=Place(new Label(),"",x+159,y,37,25);
    marker.TextAlign=ContentAlignment.MiddleCenter;marker.BackColor=panel;
    var l=slots[i]=Place(new Label(),"",x,y,159,25);
+   l.MouseUp+=(s,e)=>{if(e.Button==MouseButtons.Right)AnswerMenu(l);};
+   marker.MouseUp+=(s,e)=>{if(e.Button==MouseButtons.Right)AnswerMenu(l);};
    marker.Cursor=Cursors.Hand;
    marker.Click+=(s,e)=>{if(l.Tag!=null)try{Clipboard.SetText((string)l.Tag);status.Text="Copied "+l.Tag;}catch{status.Text="Clipboard busy."; }else status.Text="";};
    l.Padding=new Padding(10,0,0,0);l.AutoEllipsis=true;l.Cursor=Cursors.Hand;l.TextAlign=ContentAlignment.MiddleLeft;
    Color normal=panel;
    l.BackColor=normal;
-   l.MouseEnter+=(s,e)=>{if(l.Tag!=null)l.BackColor=Color.FromArgb(27,44,71);};l.MouseLeave+=(s,e)=>l.BackColor=normal;
+   l.MouseEnter+=(s,e)=>{if(l.Tag!=null)l.BackColor=Color.FromArgb(27,44,71);};l.MouseLeave+=(s,e)=>l.BackColor=l.Tag!=null&&question!=""&&book.Lookup(question,(string)l.Tag)!=null?Color.FromArgb(24,61,75):normal;
    l.Click+=(s,e)=>{if(l.Tag!=null)try{Clipboard.SetText((string)l.Tag);status.Text="Copied "+l.Tag;}catch{status.Text="Clipboard busy. Try again.";}};
   }
   RememberLayout(this);
@@ -320,13 +326,16 @@ class Pull : Form {
   RestorePosition();
   FitWindow();
   var timer=new System.Windows.Forms.Timer{Interval=180};
-  timer.Tick+=async(s,e)=>{if(auto.Checked&&!testing&&Visible)await Scan(false);};timer.Start();
+  var boardTimer=new System.Windows.Forms.Timer{Interval=850};
+  boardTimer.Tick+=async(s,e)=>await ScanBoard();boardTimer.Start();
+  FormClosed+=(s,e)=>{timer.Dispose();boardTimer.Dispose();};
+  timer.Tick+=async(s,e)=>{if(auto.Checked&&!testing&&Visible&&!paused&&!settingsOpen&&Enabled)await Scan(false);};timer.Start();
   Shown+=(s,e)=>{if(testing)return;if(Token()=="")settings.PerformClick();AvoidArea();SendMessage(prompt.Handle,5377,IntPtr.Zero,"Type a question or scan with F8");SendMessage(key.Handle,5377,IntPtr.Zero,"Paste your API key");if(!RegisterHotKey(Handle,1,16384,119))status.Text="F8 unavailable. Use Scan.";};
  }
  protected override void WndProc(ref Message m){
   if(m.Msg==786){BeginInvoke(new Action(async ()=>await Scan(true)));return;}base.WndProc(ref m);
  }
- void Stop(){auto.Checked=false;version++;if(cancel!=null)cancel.Cancel();status.Text="Stopped";}
+ void Stop(){watch=false;auto.Checked=false;version++;if(cancel!=null)cancel.Cancel();status.Text="Stopped";}
  bool VisibleArea(Rectangle r){
   Rectangle screen=SystemInformation.VirtualScreen;
   if(r.Width<16||r.Height<9||r.Width>screen.Width||r.Height>screen.Height||r.X<screen.Left||r.Y<screen.Top||r.X>screen.Right-r.Width||r.Y>screen.Bottom-r.Height)return false;
@@ -416,7 +425,7 @@ class Pull : Form {
    if(!force&&(!auto.Checked||!NewQuestion(q)))return;
    if(q.Length<3){if(force)status.Text="No text detected. Adjust the area.";return;}
 
-   prompt.Text=q;await Ask(q);
+   prompt.Text=q;await Ask(q,true);
   }catch(Exception ex){Stop();status.Text=ex.Message;}finally{busy=false;}
  }
  static Dictionary<string,int> ranks=new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
@@ -450,28 +459,28 @@ class Pull : Form {
   AddPick(picks,line);
   if(before==picks.Count)return;
   var item=picks[before];
-  int slot=Enumerable.Range(0,30).Where(i=>slots[i].Tag==null)
-   .OrderBy(i=>Math.Abs(i-item.score*.29)).First();
-  Put(slot,item.answer,item.tier);
-  if(before==0)status.Text="Estimated points";
+  PlacePick(item.answer,item.tier,item.score);
+  if(before==0)UpdateSummary();
  }
  void FinishList(int count,string q){
-  status.Text=count==0?"No ranked answers returned. Check the question or retry.":"Estimated points";
+  if(count==0&&!book.For(q).Any())status.Text="No ranked answers returned.";else UpdateSummary();
  }
  void Clear(){
   hints.RemoveAll();
-  foreach(var l in slots){l.Tag=null;l.Text="";}
+  foreach(var l in slots){l.BackColor=panel;l.Tag=null;l.Text="";}
   foreach(var m in markers)m.Text="";
  }
  void Put(int i,string a,int tier){
+  slotTiers[i]=tier;slots[i].Enabled=markers[i].Enabled=true;
+  bool saved=question!=""&&book.Lookup(question,a)!=null;
   slots[i].Tag=a;slots[i].Text=a.Replace("&","&&");
   markers[i].Text=Points[tier].ToString();markers[i].ForeColor=Tones[tier];
-  slots[i].ForeColor=Tones[tier];
-  string tip=a+" ("+TierNames[tier]+", estimated "+Points[tier]+" pts)";
+  slots[i].ForeColor=Tones[tier];slots[i].BackColor=saved?Color.FromArgb(24,61,75):panel;
+  string tip=a+" ("+TierNames[tier]+(saved?", saved ":", estimated ")+Points[tier]+" pts)";
   hints.SetToolTip(slots[i],tip);hints.SetToolTip(markers[i],tip);
  }
  void Demo(){
-  Stop();last=previous="";Clear();prompt.Text="Name a country";
+  Stop();question="";last=previous="";Clear();prompt.Text="Name a country";
   var a="France Brazil Japan Italy Germany Canada Spain Vatican_City Mexico Australia Greece Egypt Portugal Sweden Argentina Norway Morocco Peru Vietnam Croatia Belize Bhutan Gabon Vanuatu Comoros Kiribati Tuvalu Nauru Palau Eswatini".Split(' ');
   for(int i=0;i<30;i++)Put(i,a[i].Replace("_"," "),i==29?5:i==7?1:i<8?0:i<15?2:i<22?3:4);status.Text="Demo · Estimated points";
  }
@@ -481,12 +490,12 @@ class Pull : Form {
   if(d["choices"].Length==0)return "";
   var p=d["choices"][0]["delta"];return p.ContainsKey("content")?p["content"]:"";
  }
- async Task Ask(string q){
+ async Task Ask(string q,bool scan=false){
   q=q.Trim();
-  if(KeyError()!=null){Stop();status.Text=KeyError();return;}
+  if(KeyError()!=null){Stop();if(q.Length>=3&&q.Length<=500&&book.For(q).Any()){ResetRound(q,scan);return;}status.Text=KeyError();return;}
   if(q.Length<3||q.Length>500){Stop();status.Text=q.Length<3?"Type a question of at least 3 characters, or select an area and scan.":"Question too long. Select a smaller area (500 characters maximum).";return;}
   if(cancel!=null)cancel.Cancel();cancel=new CancellationTokenSource();var token=cancel.Token;cancel.CancelAfter(25000);
-  int v=++version;last=Clean(q);previous="";repeats=0;Clear();status.Text="Loading…";
+  int v=++version;last=Clean(q);previous="";repeats=0;ResetRound(q,scan);if(slots.All(l=>l.Tag!=null))return;status.Text="Loading…";
   var seen=new List<Pick>();
   try{
    var body=new {model="gpt-4.1-mini",stream=true,temperature=0.25,max_tokens=900,messages=new[]{
@@ -553,12 +562,27 @@ p.last=Clean("Name a country?");
     if(p.slots.Any(l=>l.Tag==null))throw new Exception("Incomplete stream");
     var before=p.slots.Select(l=>l.Text).ToArray();p.FinishList(picks.Count,"test");
     if(!before.SequenceEqual(p.slots.Select(l=>l.Text)))throw new Exception("Final reorder");
+    p.TestResults();
+    using(var sample=new Bitmap(1100,280)){
+     using(var g=Graphics.FromImage(sample)){
+      g.Clear(Color.FromArgb(5,10,20));
+      g.DrawString("Emma: Tuvalu Deep Cut 85",new Font("Arial",28),Brushes.White,20,12);
+      g.DrawString("India",new Font("Arial",28),Brushes.White,20,90);
+      Mask(g,new Rectangle(0,0,1100,280),new Rectangle(0,80,340,120));
+     }
+     var rows=Task.Run(()=>Recognize(sample)).GetAwaiter().GetResult();
+     var lines=Rows(rows).ToArray();
+     if(lines.Any(x=>x.Contains("India"))||!lines.Any(x=>x.Contains("Tuvalu")))throw new Exception("Screen masking");
+     p.ResetRound("Name a country",false);p.Observe(lines);p.Observe(lines);
+     if(!p.played.Contains("tuvalu"))throw new Exception("Rendered OCR result missed");
+     File.WriteAllLines("work/sample-ocr.txt",lines);
+    }
     p.Demo();
     foreach(var size in new[]{new Size(500,375),new Size(954,672),new Size(636,448)}){
      p.ClientSize=size;
      if(p.slots[0].Font.Size!=(int)Math.Round(20*Math.Min(size.Width/636.0,size.Height/448.0))||!p.ClientRectangle.Contains(p.slots[29].Bounds))throw new Exception("Layout failed");
     }
-    p.StartPosition=FormStartPosition.Manual;p.Location=new Point(-20000,-20000);p.Show();p.Update();using(var shot=new Bitmap(p.Width,p.Height)){p.DrawToBitmap(shot,new Rectangle(Point.Empty,p.Size));shot.Save("work/ui.png");}File.WriteAllText("work/test8.txt",result+" "+p.slots[29].Text+" "+Delta("data: {\"choices\":[{\"delta\":{\"content\":\"OK\"}}]}"));}
+    p.StartPosition=FormStartPosition.Manual;p.Location=new Point(-20000,-20000);p.Show();p.Update();using(var shot=new Bitmap(p.Width,p.Height)){p.DrawToBitmap(shot,new Rectangle(Point.Empty,p.Size));shot.Save("work/ui.png");var toggle=p.Controls.OfType<Button>().First(bn=>bn.Text=="Settings");toggle.PerformClick();p.Update();p.DrawToBitmap(shot,new Rectangle(Point.Empty,p.Size));shot.Save("work/settings.png");}File.WriteAllText("work/test8.txt",result+" "+p.slots[29].Text+" "+Delta("data: {\"choices\":[{\"delta\":{\"content\":\"OK\"}}]}"));}
    }return;
   }
   Application.Run(new Pull());

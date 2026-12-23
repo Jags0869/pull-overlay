@@ -16,7 +16,7 @@ try {
               'System.Runtime.InteropServices.WindowsRuntime') | ForEach-Object {"/r:$_.dll"}
     $win = 'Foundation','Media','Graphics','Storage','Globalization' |
         ForEach-Object {"/r:$metadata\Windows.$_.winmd"}
-    & $compiler /nologo /target:winexe /win32icon:assets\Pull.ico /out:work\Payload.exe $resources $refs $win src\Pull.cs
+    & $compiler /nologo /target:winexe /win32icon:assets\Pull.ico /out:work\Payload.exe /resource:src\release-public.xml,release-public.xml $resources $refs $win src\Pull.cs src\History.cs src\ResultBook.cs src\Board.cs src\Updates.cs src\ResultsTests.cs
     if ($LASTEXITCODE) { throw 'Overlay compilation failed' }
     $exe = Join-Path $PSScriptRoot 'work\Payload.exe'
     $p = Start-Process -FilePath $exe -WorkingDirectory $PSScriptRoot -ArgumentList '--test' -PassThru -WindowStyle Hidden

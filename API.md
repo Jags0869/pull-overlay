@@ -36,3 +36,11 @@ The key is stored under `HKCU\Software\PullOverlay` using Windows DPAPI for the 
 ## Tier estimation
 
 After the local frequency adjustment, scores below 25 predict Plankton, 25 to below 52 predict Schooler, 52 to below 78 predict Rare and 78 or higher predict Deep Cut. These boundaries are Pull heuristics. The model can append an optional fourth field, C for a popular clever guess or G for a distinctive standout. C predicts Too Clever. G predicts One in a Krillion only for the first qualifying candidate with an adjusted score of at least 65. Neither special tier is required. No game server data is queried.
+
+## Local history and screen filtering
+
+The optional played-word reader uses Windows OCR on the game monitor. It processes frames in memory and does not upload them. Only the typed or selected question goes to OpenAI for suggestions. A crop containing unrelated text can still send that text as a question. Disable scanning before switching to private content.
+
+Pull stores result records in `%LOCALAPPDATA%\PullOverlay\results.dat` encrypted with Windows DPAPI. Records contain a question, answer, tier and whether the entry was saved manually. No screenshots or complete OCR transcripts are stored. OCR can mistake unrelated visible words for an answer. Use History to remove incorrect records, or close Pull and delete that file to clear all results. No account, community database or sync service is involved. The setting for the played-word reader is stored under the same registry key as the other preferences.
+
+Manual update checks contact the public GitHub release URLs using the same signature verification as startup checks. They do not use your OpenAI key.

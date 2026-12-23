@@ -6,7 +6,7 @@ A resizable, always-on-top Windows overlay for [Krillion](https://krillion.io). 
 
 ![Pull showing a sample country question and three columns of answers](assets/demo.png)
 
-**Rarity is an estimate.** Pull combines model scores with English word frequencies. It has no access to the game's answer keys or official rankings. This is an independent project.
+**Rarity is an estimate.** Pull combines model scores with English word frequencies. It has no access to the game's answer keys. Saved results use the recorded tier instead. This is an independent project.
 
 ## Estimated tiers
 
@@ -34,6 +34,20 @@ The colored number beside each answer is the predicted point value. Hover for it
 The overlay remembers its size, position, capture rectangle and Auto scan setting. The capture rectangle uses fixed screen coordinates. Select it again if you move the game. If F8 is taken by another app, use **Scan**.
 
 **Auto scan resumes on launch** when the saved area and key are available. It can send text from other windows occupying that rectangle. Turn it off or press **Stop** before switching to private content. Each new question can incur API charges.
+
+## Answer history and played words
+
+Open **Settings** to see the running version or **Check for updates**. If it finds a newer signed overlay, reopen Pull to use it.
+
+**History** shows saved question, answer, tier and source. Enter a question and an answer, pick the actual tier and click **Save result**. You can also right-click a suggestion to save a tier or hide it for the round. Manual corrections take precedence over later OCR. Select an entry in History to edit its tier or forget it.
+
+When a question repeats, saved answers appear first with a tinted background. Matching ignores capitalization and most punctuation. Pull fills remaining spaces with estimates. It never saves model predictions as game results. Each Windows user starts with an empty local history.
+
+Enable **Settings → Hide played answers** and close Settings. Pull reads the full monitor containing the selected area about once a second while a question is active. It masks its own window and the question area. For a typed question without a saved crop it uses the overlay monitor. **Stop** stops both readers. Keep the results visible and avoid covering them with Pull.
+
+- Recognized plays from any player hide matching suggestions without moving other answers. **History → Show hidden words** undoes false matches. A new question or F8 resets round filtering.
+- Visible answer and tier combinations can be saved automatically. Plain played words can be hidden without assigning a tier. Some formats require two matching frames. OCR can miss short-lived results or read unrelated on-screen text as plays. Check the Screen entries in History and correct them as needed.
+- Full-monitor OCR is local. The overlay never sends full-screen images or board OCR to the model. See [data handling](API.md).
 
 ## Build from source
 

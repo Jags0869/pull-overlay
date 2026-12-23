@@ -1,0 +1,25 @@
+name: Community answers
+on:
+  workflow_dispatch:
+  issues:
+    types: [opened, edited, deleted, closed, reopened, transferred, labeled, unlabeled]
+permissions:
+  contents: write
+  issues: read
+concurrency:
+  group: community-snapshot
+  cancel-in-progress: false
+jobs:
+  rebuild:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+          persist-credentials: false
+      - run: node community/aggregate.mjs --test
+      - run: node community/aggregate.mjs --publish
+        env:
+          GH_TOKEN: ${{ github.token }}

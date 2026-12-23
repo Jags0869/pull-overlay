@@ -1,9 +1,12 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 
 partial class Pull {
     void TestResults(){
+        if(!DefaultSharing(null,null)||!DefaultSharing(null,1)||!DefaultSharing(1,1)||
+           DefaultSharing(null,0)||DefaultSharing(0,null)||DefaultSharing(0,1)||DefaultSharing(1,0)||
+           DefaultSharing(0,0)||DefaultSharing("invalid",1))throw new Exception("Sharing default failed");
         string q="Name a country";
         ResetRound(q,false);
         PlacePick("Tuvalu",2,50);PlacePick("New Zealand",0,10);PlacePick("India",0,11);

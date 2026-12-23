@@ -43,7 +43,7 @@ Pull downloads the [community results](https://pull-community-answers.dosanjhjag
 
 ### Automatic contributions
 
-Turn on **Settings → Auto-contribute** once. This also enables the played-word reader. Select the question area and use F8 or Auto scan. No GitHub account, form or per-round submission is needed.
+**Auto-contribute is checked by default** on the first sharing screen. Uncheck it before continuing to opt out. Pull remembers your choice and respects earlier opt-outs, including a disabled played-word reader. Leaving it checked enables the played-word reader. Change either setting in Settings. Select the question area and use F8 or Auto scan. No GitHub account, form or per-round submission is needed.
 
 Pull votes only when it sees a matching suggested answer with a tier or qualifying score twice for the same scanned question. It does not upload old history, typed prompts, unplayed guesses or screenshots. A vote contains the public answer, tier, a fingerprint of the question and an installation-specific code that changes with the question. A known question can be matched to its fingerprint. Read [the data guide](API.md#community-data) before enabling it.
 

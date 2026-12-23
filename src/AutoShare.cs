@@ -1,4 +1,5 @@
-﻿using System;
+﻿using System.Drawing;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Net.Http;
@@ -42,22 +43,67 @@ partial class Pull {
             Regex.IsMatch(answer,@"\p{L}")&&!Regex.IsMatch(answer,@"sk-|ghp|github_pat|www\.|\d{6}|[a-z\d]{30}",RegexOptions.IgnoreCase)&&
             answer.Split(' ').Length<=8;
     }
+    // A missing preference is different from a saved opt-out. Never turn the
+    // screen reader back on behind someone's back after they disabled it.
+    static bool DefaultSharing(object sharing,object reader){
+        return (sharing==null||object.Equals(sharing,1))&&(reader==null||object.Equals(reader,1));
+    }
+    bool ReviewSharing(){
+        using(var form=new Form{Text="Pull community",StartPosition=FormStartPosition.CenterParent,
+            FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false,ShowInTaskbar=false,
+            BackColor=BackColor,ForeColor=ForeColor,Font=new Font("Segoe UI",15,GraphicsUnit.Pixel),
+            ClientSize=new Size(492,305),TopMost=true,Icon=Icon}){
+            var choice=new CheckBox{Text="Auto-contribute game results",Checked=true,ForeColor=mint,
+                Font=new Font("Segoe UI Semibold",18,GraphicsUnit.Pixel),Bounds=new Rectangle(22,15,450,34)};
+            var info=new Label{Bounds=new Rectangle(23,58,445,184),Text=
+                "Pull reads the game monitor locally to detect played words. Matching answers and their tiers become public.\r\n\r\n"+
+                "Each vote includes a question fingerprint and a random ID specific to that question. Screenshots, API keys and past history stay on this PC.\r\n\r\n"+
+                "Uncheck the box to opt out. You can change this in Settings."};
+            var next=new Button{Text="Continue",DialogResult=DialogResult.OK,Bounds=new Rectangle(336,248,132,37),
+                FlatStyle=FlatStyle.Flat,BackColor=mint,ForeColor=BackColor};
+            form.Controls.AddRange(new Control[]{choice,info,next});
+            form.AcceptButton=next;
+            return form.ShowDialog(this)==DialogResult.OK&&choice.Checked;
+        }
+    }
+    void RememberSharing(){
+        try{using(var reg=Registry.CurrentUser.CreateSubKey(storePath))reg.SetValue("AutoContribute",contribute.Checked?1:0);}
+        catch{status.Text="Could not save sharing preference.";}
+    }
     void SetupSharing(){
         Place(contribute,"Auto-contribute",272,601,247,34);
         if(testing)return;
-        try{using(var reg=Registry.CurrentUser.OpenSubKey(storePath))
-            contribute.Checked=filter.Checked&&reg!=null&&object.Equals(reg.GetValue("AutoContribute"),1);
-        }catch{}
+        object sharing,reader;
+        try{using(var reg=Registry.CurrentUser.OpenSubKey(storePath)){
+            sharing=reg==null?null:reg.GetValue("AutoContribute");
+            reader=reg==null?null:reg.GetValue("FilterPlayed");
+        }}catch{sharing=0;reader=0;}
+        bool enabled=DefaultSharing(sharing,reader);
+        bool reviewing=enabled&&sharing==null;
+        if(reviewing){
+            paused=true;
+            Shown+=(s,e)=>{
+                try{
+                    bool selected=ReviewSharing();
+                    if(selected)filter.Checked=true;
+                    contribute.Checked=selected;
+                    RememberSharing();
+                }finally{reviewing=false;paused=false;}
+            };
+        }else if(enabled){
+            filter.Checked=true;
+            contribute.Checked=true;
+        }
         contribute.CheckedChanged+=(s,e)=>{
+            if(reviewing)return;
             if(contribute.Checked){
-                if(MessageBox.Show(this,"Automatically share new screen results? Matching answers and tiers are public. Pull sends a question fingerprint and a random ID per question. It never uploads screenshots, API keys or past history. You can turn this off anytime.","Pull community",MessageBoxButtons.YesNo,MessageBoxIcon.Information,MessageBoxDefaultButton.Button2)!=DialogResult.Yes){
+                if(MessageBox.Show(this,"Share new matching answers and tiers publicly? Pull reads the game monitor locally and sends a question fingerprint and random ID per question. No screenshots, API keys or past history are uploaded.","Pull community",MessageBoxButtons.YesNo,MessageBoxIcon.Information,MessageBoxDefaultButton.Button2)!=DialogResult.Yes){
                     contribute.Checked=false;return;
                 }
                 filter.Checked=true;
             }
             priorHits.Clear();
-            try{using(var reg=Registry.CurrentUser.CreateSubKey(storePath))reg.SetValue("AutoContribute",contribute.Checked?1:0);}
-            catch{status.Text="Could not save sharing preference.";}
+            RememberSharing();
         };
         filter.CheckedChanged+=(s,e)=>{if(!filter.Checked)contribute.Checked=false;};
     }

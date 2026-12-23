@@ -1,8 +1,8 @@
 using System;
 using System.IO;
 using System.Reflection;
-[assembly: AssemblyVersion("1.5.1.0")]
-[assembly: AssemblyFileVersion("1.5.1.0")]
+[assembly: AssemblyVersion("1.5.2.0")]
+[assembly: AssemblyFileVersion("1.5.2.0")]
 
 class Launcher {
     static Assembly LoadOverlay(byte[] bytes) {

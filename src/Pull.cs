@@ -23,7 +23,23 @@ partial class Pull : Form {
  [DllImport("user32")] static extern bool SetProcessDPIAware();
  [DllImport("user32")] static extern bool RegisterHotKey(IntPtr h,int id,uint mod,uint key);
  static async Task<T> Finish<T>(Windows.Foundation.IAsyncOperation<T> op){while(op.Status==Windows.Foundation.AsyncStatus.Started)await Task.Delay(8);return op.GetResults();}
- static async Task<string> Read(Bitmap b){return (await Recognize(b)).Text.Trim();}
+    // Remove game chrome before the question is compared, displayed or transmitted.
+    // Keep line breaks until after removing the label so a prompt can start with a number.
+    static readonly Regex categoryLabel = new Regex(
+        @"(?im)^[ \t]*(?:[•|:–—-][ \t]*)?categ[o0]ry[ \t]*:?[ \t]*(?:[#＃][ \t]*(?:(?:[0-9]{1,3}|[Il](?=\s|$))(?:[ \t]*(?:/|of)[ \t]*[0-9]+)?)?|[0-9]{1,3}(?:[ \t]*(?:/|of)[ \t]*[0-9]+)?(?=[ \t]*(?:$|[:|•–—-])))(?:[ \t]*[.:|•–—-])?[ \t]*");
+    static readonly Regex pufferLine = new Regex(
+        @"(?i)(?:[|•–—-]\s*)?\bany\s+answer\s+passes\s+the\s+puffer\b[.!…]*");
+    internal static string QuestionText(string raw){
+        string q=pufferLine.Replace(raw.Replace("\r","\n")," ");
+        q=categoryLabel.Replace(q," ");
+        q=Regex.Replace(q,@"(?im)^[ \t]*categ[o0]ry[ \t]*(?=$|(?:name|what|which|give|list|find|guess)\b)"," ");
+        q=Regex.Replace(q,@"(?i)\s+(?:[|•–—-]\s*)?category\s*[#＃]\s*\d{0,3}\s*$","");
+        return Regex.Replace(q,@"\s+"," ").Trim();
+    }
+ static async Task<string> Read(Bitmap b){
+  var result=await Recognize(b);
+  return QuestionText(string.Join("\n",result.Lines.Select(l=>l.Text)));
+ }
  static async Task<OcrResult> Recognize(Bitmap b){
   var engine=OcrEngine.TryCreateFromUserProfileLanguages();
   if(engine==null) throw new Exception("Install Windows OCR for your language.");
@@ -404,7 +420,7 @@ partial class Pull : Form {
   return true;
  }
  bool NewQuestion(string q){
-  string now=Clean(q);
+  string now=Clean(QuestionText(q));
   if(now.Length<3||now.Length>500||!now.Any(char.IsLetter)||Same(now,last)){
    repeats=0;previous="";return false;
   }
@@ -424,7 +440,7 @@ partial class Pull : Form {
    }
    if(v!=version)return;
    if(!force&&(!auto.Checked||!NewQuestion(q)))return;
-   if(q.Length<3){if(force)status.Text="No text detected. Adjust the area.";return;}
+   if(q.Length<3||!q.Any(char.IsLetter)){if(force){prompt.Clear();status.Text="No question detected. Adjust the area.";}return;}
 
    prompt.Text=q;await Ask(q,true);
   }catch(Exception ex){Stop();status.Text=ex.Message;}finally{busy=false;}
@@ -493,7 +509,8 @@ partial class Pull : Form {
   var p=d["choices"][0]["delta"];return p.ContainsKey("content")?p["content"]:"";
  }
  async Task Ask(string q,bool scan=false){
-  q=q.Trim();
+  q=QuestionText(q);
+  if(prompt.Text!=q)prompt.Text=q;
   if(KeyError()!=null){Stop();if(q.Length>=3&&q.Length<=500&&(book.For(q).Any()||Shared(q).Any())){ResetRound(q,scan);return;}status.Text=KeyError();return;}
   if(q.Length<3||q.Length>500){Stop();status.Text=q.Length<3?"Type a question of at least 3 characters, or select an area and scan.":"Question too long. Select a smaller area (500 characters maximum).";return;}
   if(cancel!=null)cancel.Cancel();cancel=new CancellationTokenSource();var token=cancel.Token;cancel.CancelAfter(25000);
@@ -565,6 +582,22 @@ p.last=Clean("Name a country?");
     var before=p.slots.Select(l=>l.Text).ToArray();p.FinishList(picks.Count,"test");
     if(!before.SequenceEqual(p.slots.Select(l=>l.Text)))throw new Exception("Final reorder");
     p.TestResults();
+    if(QuestionText("Category Name a country Any answer passes the puffer")!="Name a country"||
+       QuestionText("CATEGORY #12: Name a 5-letter word. Any answer passes the puffer!")!="Name a 5-letter word."||
+       QuestionText("Category #\n1990s movies\nANY ANSWER PASSES THE PUFFER")!="1990s movies"||
+       QuestionText("Category #4/7\nAny answer passes\nthe puffer")!=""||
+       QuestionText("Name a Category 5 hurricane")!="Name a Category 5 hurricane"||
+       QuestionText("Category #1 Name a country")!="Name a country")throw new Exception("Question label filter");
+    using(var screen=new Bitmap(840,210)){
+     using(var g=Graphics.FromImage(screen))using(var font=new Font(fonts.Families[0],36,GraphicsUnit.Pixel)){
+      g.Clear(Color.FromArgb(5,10,20));
+      g.DrawString("Category #3",font,Brushes.White,15,10);
+      g.DrawString("Name a country",font,Brushes.White,15,74);
+      g.DrawString("Any answer passes the puffer",font,Brushes.White,15,144);
+     }
+     string filtered=Task.Run(()=>Read(screen)).GetAwaiter().GetResult();
+     File.WriteAllText("work/question-check.txt",filtered);
+    }
     using(var sample=new Bitmap(1100,280)){
      using(var g=Graphics.FromImage(sample)){
       g.Clear(Color.FromArgb(5,10,20));

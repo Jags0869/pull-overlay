@@ -31,6 +31,8 @@ The colored number beside each answer is the predicted point value. Hover for it
 4. Press **F8** to read the screen once, or turn on **Auto scan** to check for changed questions. You can also type a question and click **Ask**.
 5. Drag any window edge or corner to resize. The font follows the smaller of the width and height scale factors. Drag a corner diagonally to enlarge both together.
 
+Pull strips the category number and “Any answer passes the puffer” before comparing questions, looking up past results or asking OpenAI. If the scan contains only those labels, it skips the request.
+
 The overlay remembers its size, position, capture rectangle and Auto scan setting. The capture rectangle uses fixed screen coordinates. Select it again if you move the game. If F8 is taken by another app, use **Scan**.
 
 **Auto scan resumes on launch** when the saved area and key are available. It can send text from other windows occupying that rectangle. Turn it off or press **Stop** before switching to private content. Each new question can incur API charges.

@@ -35,13 +35,30 @@ The overlay remembers its size, position, capture rectangle and Auto scan settin
 
 **Auto scan resumes on launch** when the saved area and key are available. It can send text from other windows occupying that rectangle. Turn it off or press **Stop** before switching to private content. Each new question can incur API charges.
 
+## Shared answers
+
+Every copy downloads the public [community database](https://github.com/Jags0869/pull-overlay/blob/community/answers.json) at startup and every ten minutes. **Settings → Sync community** refreshes it on demand. No login is needed to read it. Pull searches the downloaded data locally, so GitHub does not receive your current game question during lookup.
+
+Teal backgrounds mark personal results and purple backgrounds mark community results. Hover to see the vote count. Local records take precedence. Community answers come before AI guesses, and answers with multiple agreeing contributors get priority. A single report can be wrong. These are player reports, not official game data.
+
+### Contribute a result
+
+1. Save a tier you saw in the game. Check the question, spelling and tier in **History**. Never submit guesses or personal information.
+2. Select up to ten saved rows using Ctrl or Shift and choose **Share selected**. Review every line. Confirm to copy just those rows to the clipboard and open a new GitHub issue.
+3. Sign in to GitHub and paste into the description. Keep the title **[Pull] Answer report** and the code block intact. Submit the issue and leave it open. Your report and GitHub username will be public.
+4. GitHub Actions updates the shared list. Allow a few minutes for processing and caching. You can edit your issue to correct a result or close it to withdraw your votes. Closing an issue does not erase its public history, older snapshots or cached copies.
+
+Each GitHub account gets one vote per normalized question and answer. The highest-numbered open report from that account wins. A tier must have more than half of the votes. Ties are omitted. Closed reports and reports labeled `invalid` or `spam` are excluded. The public snapshot includes only questions, answers, tiers and counts.
+
+See [community/aggregate.mjs](community/aggregate.mjs) and the [workflow](.github/workflows/community.yml). Run `node community/aggregate.mjs --test` for the aggregation tests. Use the workflow dispatch button on main to rebuild the data if a run fails.
+
 ## Answer history and played words
 
 Open **Settings** to see the running version or **Check for updates**. If it finds a newer signed overlay, reopen Pull to use it.
 
 **History** shows saved question, answer, tier and source. Enter a question and an answer, pick the actual tier and click **Save result**. You can also right-click a suggestion to save a tier or hide it for the round. Manual corrections take precedence over later OCR. Select an entry in History to edit its tier or forget it.
 
-When a question repeats, saved answers appear first with a tinted background. Matching ignores capitalization and most punctuation. Pull fills remaining spaces with estimates. It never saves model predictions as game results. Each Windows user starts with an empty local history.
+When a question repeats, saved answers appear first with a tinted background. Matching ignores capitalization and most punctuation. Pull fills remaining spaces with estimates. It never saves model predictions as game results. Your personal history starts empty. Shared results are stored separately.
 
 Enable **Settings → Hide played answers** and close Settings. Pull reads the full monitor containing the selected area about once a second while a question is active. It masks its own window and the question area. For a typed question without a saved crop it uses the overlay monitor. **Stop** stops both readers. Keep the results visible and avoid covering them with Pull.
 

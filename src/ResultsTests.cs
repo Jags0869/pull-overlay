@@ -19,6 +19,24 @@ partial class Pull {
         if(slots.Any(l=>l.Tag!=null))throw new Exception("Mixed questions");
         ResetRound("Name a country?",false);
         if(slots[29].Text!="Tuvalu"||markers[29].Text!="100"||!slots[29].Enabled)throw new Exception("Recall");
+        var sample=new[]{
+            new SharedRow{question=q,answer="Tuvalu",tier=1,votes=1,total=1},
+            new SharedRow{question=q,answer="Fiji",tier=4,votes=3,total=4},
+            new SharedRow{question="Name a planet",answer="Mars",tier=0,votes=1,total=1}
+        };
+        community=DecodeCommunity(json.Serialize(sample));
+        ResetRound(q,false);
+        if(slots[29].Text!="Tuvalu"||markers[29].Text!="100"||slots.Count(l=>l.Text=="Fiji")!=1||
+           slots.Any(l=>l.Text=="Mars")||book.Lookup(q,"Fiji")!=null)throw new Exception("Community merge");
+        HidePlayed("Fiji");IncludeCommunity();
+        if(slots.Any(l=>l.Text=="Fiji"))throw new Exception("Community play filter");
+        ResetRound("Name a planet",false);
+        if(!slots.Any(l=>l.Text=="Mars"))throw new Exception("Community lookup");
+        if(!Report(new[]{book.Lookup(q,"Tuvalu")}).Contains("Tuvalu | One in a Krillion"))throw new Exception("Report formatting");
+        try{Report(new[]{new ResultRow{Question=q,Answer="private@example.com"}});throw new Exception("Invalid report");}catch(ArgumentException){}
+        sample[0].total=2;
+        try{DecodeCommunity(json.Serialize(sample));throw new Exception("Tie accepted");}catch(InvalidDataException){}
+        community.Clear();
         string file=Path.GetFullPath("work/test-"+Guid.NewGuid().ToString("N")+".dat");
         try{
             var db=new ResultBook(file);

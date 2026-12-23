@@ -189,7 +189,7 @@ partial class Pull : Form {
  }
  void FitWindow(){
   if(WindowState==FormWindowState.Minimized||ClientSize.Width<1||ClientSize.Height<1)return;
-  double x=ClientSize.Width/636.0,y=ClientSize.Height/(settingsOpen?644.0:448.0);
+  double x=ClientSize.Width/636.0,y=ClientSize.Height/(settingsOpen?684.0:448.0);
   int px=Math.Max(12,(int)Math.Round(20*Math.Min(x,y)));
   SuspendLayout();
   if(scaled==null||scaled.Size!=px){
@@ -318,9 +318,10 @@ partial class Pull : Form {
    l.Padding=new Padding(10,0,0,0);l.AutoEllipsis=true;l.Cursor=Cursors.Hand;l.TextAlign=ContentAlignment.MiddleLeft;
    Color normal=panel;
    l.BackColor=normal;
-   l.MouseEnter+=(s,e)=>{if(l.Tag!=null)l.BackColor=Color.FromArgb(27,44,71);};l.MouseLeave+=(s,e)=>l.BackColor=l.Tag!=null&&question!=""&&book.Lookup(question,(string)l.Tag)!=null?Color.FromArgb(24,61,75):normal;
+   l.MouseEnter+=(s,e)=>{if(l.Tag!=null)l.BackColor=Color.FromArgb(27,44,71);};l.MouseLeave+=(s,e)=>l.BackColor=AnswerColor((string)l.Tag);
    l.Click+=(s,e)=>{if(l.Tag!=null)try{Clipboard.SetText((string)l.Tag);status.Text="Copied "+l.Tag;}catch{status.Text="Clipboard busy. Try again.";}};
   }
+  StartCommunity();
   RememberLayout(this);
   ClientSizeChanged+=(s,e)=>FitWindow();
   RestorePosition();
@@ -463,7 +464,7 @@ partial class Pull : Form {
   if(before==0)UpdateSummary();
  }
  void FinishList(int count,string q){
-  if(count==0&&!book.For(q).Any())status.Text="No ranked answers returned.";else UpdateSummary();
+  if(count==0&&!book.For(q).Any()&&!Shared(q).Any())status.Text="No ranked answers returned.";else UpdateSummary();
  }
  void Clear(){
   hints.RemoveAll();
@@ -475,8 +476,9 @@ partial class Pull : Form {
   bool saved=question!=""&&book.Lookup(question,a)!=null;
   slots[i].Tag=a;slots[i].Text=a.Replace("&","&&");
   markers[i].Text=Points[tier].ToString();markers[i].ForeColor=Tones[tier];
-  slots[i].ForeColor=Tones[tier];slots[i].BackColor=saved?Color.FromArgb(24,61,75):panel;
-  string tip=a+" ("+TierNames[tier]+(saved?", saved ":", estimated ")+Points[tier]+" pts)";
+  slots[i].ForeColor=Tones[tier];slots[i].BackColor=AnswerColor(a);
+  var source=PublicAnswer(question,a);
+  string tip=a+" ("+TierNames[tier]+(saved?", saved ":source!=null?", community "+source.votes+"/"+source.total+" votes, ":", estimated ")+Points[tier]+" pts)";
   hints.SetToolTip(slots[i],tip);hints.SetToolTip(markers[i],tip);
  }
  void Demo(){
@@ -492,7 +494,7 @@ partial class Pull : Form {
  }
  async Task Ask(string q,bool scan=false){
   q=q.Trim();
-  if(KeyError()!=null){Stop();if(q.Length>=3&&q.Length<=500&&book.For(q).Any()){ResetRound(q,scan);return;}status.Text=KeyError();return;}
+  if(KeyError()!=null){Stop();if(q.Length>=3&&q.Length<=500&&(book.For(q).Any()||Shared(q).Any())){ResetRound(q,scan);return;}status.Text=KeyError();return;}
   if(q.Length<3||q.Length>500){Stop();status.Text=q.Length<3?"Type a question of at least 3 characters, or select an area and scan.":"Question too long. Select a smaller area (500 characters maximum).";return;}
   if(cancel!=null)cancel.Cancel();cancel=new CancellationTokenSource();var token=cancel.Token;cancel.CancelAfter(25000);
   int v=++version;last=Clean(q);previous="";repeats=0;ResetRound(q,scan);if(slots.All(l=>l.Tag!=null))return;status.Text="Loading…";

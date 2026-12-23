@@ -10,7 +10,7 @@ using Microsoft.Win32;
 using Windows.Media.Ocr;
 
 partial class Pull {
-    const string AppVersion="1.3.0";
+    const string AppVersion="1.4.0";
     readonly ResultBook book=new ResultBook(testing?null:Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"PullOverlay","results.dat"));
     readonly CheckBox filter=new CheckBox();
     readonly HashSet<string> played=new HashSet<string>();
@@ -37,6 +37,8 @@ partial class Pull {
         finally{if(!IsDisposed)button.Enabled=true;}
     }
     void SetupExtras(){
+        Place(syncInfo,"",16,646,334,29).ForeColor=mint;
+        ActionButton("Sync community",385,638,235).Click+=async(s,e)=>await SyncAnswers();
         Place(new Label(),"Pull "+AppVersion,16,567,125,31).ForeColor=mint;
         var update=ActionButton("Check for updates",150,562,196);
         update.Click+=async(s,e)=>await CheckNow(update);
@@ -59,12 +61,14 @@ partial class Pull {
         played.Clear();suppressed.Clear();priorHits.Clear();ignored.Clear();Clear();
         foreach(var r in book.For(q).Take(30))
             PlacePick(r.Answer,r.Tier,Points[r.Tier]);
+        IncludeCommunity();
         UpdateSummary();
     }
     void UpdateSummary(){
         int n=slots.Count(l=>l.Tag!=null&&played.Contains(ResultBook.Key((string)l.Tag)));
         int saved=book.For(question).Count();
-        status.Text=book.Failed?"Cannot open saved results.":(saved==0?"Estimated points":saved+" saved for this question")+(n>0?"   "+n+" hidden":"");
+        int shared=Shared(question).Count(r=>book.Lookup(question,r.answer)==null);
+        status.Text=book.Failed?"Cannot open saved results.":(saved+shared==0?"Estimated points":saved+" local   "+shared+" community")+(n>0?"   "+n+" hidden":"");
     }
     void PlacePick(string answer,int tier,double score){
         var k=ResultBook.Key(answer);
@@ -124,8 +128,8 @@ partial class Pull {
     }
     void History(){
         paused=true;
-        try{using(var f=new Form{Text="Answer history",BackColor=BackColor,ForeColor=ForeColor,Font=GameFont(),ClientSize=new Size(650,403),StartPosition=FormStartPosition.CenterParent,FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false,TopMost=true}){
-            var list=new ListView{View=View.Details,FullRowSelect=true,MultiSelect=false,HideSelection=false,BackColor=panel,ForeColor=ForeColor,Bounds=new Rectangle(12,12,626,235)};
+        try{using(var f=new Form{Text="Answer history",BackColor=BackColor,ForeColor=ForeColor,Font=GameFont(),ClientSize=new Size(650,457),StartPosition=FormStartPosition.CenterParent,FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false,TopMost=true}){
+            var list=new ListView{View=View.Details,FullRowSelect=true,MultiSelect=true,HideSelection=false,BackColor=panel,ForeColor=ForeColor,Bounds=new Rectangle(12,12,626,235)};
             list.Columns.Add("Question",255);list.Columns.Add("Answer",145);list.Columns.Add("Tier",142);list.Columns.Add("Source",78);
             var q=new TextBox{Text=question,MaxLength=500,Bounds=new Rectangle(12,260,626,30)};
             var a=new TextBox{MaxLength=100,Bounds=new Rectangle(12,302,240,30)};
@@ -135,7 +139,10 @@ partial class Pull {
             var remove=new Button{Text="Forget selected",Bounds=new Rectangle(12,354,184,34)};
             var undo=new Button{Text="Show hidden words",Bounds=new Rectangle(203,354,213,34)};
             var done=new Button{Text="Done",Bounds=new Rectangle(482,354,156,34)};
-            foreach(Control c in new Control[]{list,q,a,tier,save,remove,undo,done}){
+            var share=new Button{Text="Share selected",Bounds=new Rectangle(12,408,184,34)};
+            var note=new Label{Text="Review up to 10 results before posting publicly.",Bounds=new Rectangle(208,414,430,32)};
+            share.Click+=(s,e)=>Contribute(f,list.SelectedItems.Cast<ListViewItem>().Select(i=>(ResultRow)i.Tag).ToArray());
+            foreach(Control c in new Control[]{list,q,a,tier,save,remove,undo,done,share,note}){
                 c.BackColor=panel;c.ForeColor=ForeColor;f.Controls.Add(c);
             }
             Action refresh=()=>{
@@ -144,7 +151,7 @@ partial class Pull {
                     list.Items.Add(new ListViewItem(new[]{row.Question,row.Answer,TierNames[row.Tier],row.Manual?"Manual":"Screen"}){Tag=row});
             };
             list.SelectedIndexChanged+=(s,e)=>{
-                if(list.SelectedItems.Count==0)return;
+                if(list.SelectedItems.Count!=1)return;
                 var r=(ResultRow)list.SelectedItems[0].Tag;q.Text=r.Question;a.Text=r.Answer;tier.SelectedIndex=r.Tier;
             };
             save.Click+=(s,e)=>{
@@ -152,7 +159,7 @@ partial class Pull {
                 SaveResult(q.Text,a.Text,tier.SelectedIndex,true);refresh();a.Clear();
             };
             remove.Click+=(s,e)=>{
-                if(list.SelectedItems.Count==0)return;
+                if(list.SelectedItems.Count!=1)return;
                 var row=(ResultRow)list.SelectedItems[0].Tag;SaveResult(row.Question,row.Answer,-1,true);refresh();
             };
             undo.Click+=(s,e)=>{RestorePlayed();f.Close();};done.Click+=(s,e)=>f.Close();

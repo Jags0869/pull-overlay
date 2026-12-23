@@ -41,6 +41,12 @@ After the local frequency adjustment, scores below 25 predict Plankton, 25 to be
 
 The optional played-word reader uses Windows OCR on the game monitor. It processes frames in memory and does not upload them. Only the typed or selected question goes to OpenAI for suggestions. A crop containing unrelated text can still send that text as a question. Disable scanning before switching to private content.
 
-Pull stores result records in `%LOCALAPPDATA%\PullOverlay\results.dat` encrypted with Windows DPAPI. Records contain a question, answer, tier and whether the entry was saved manually. No screenshots or complete OCR transcripts are stored. OCR can mistake unrelated visible words for an answer. Use History to remove incorrect records, or close Pull and delete that file to clear all results. No account, community database or sync service is involved. The setting for the played-word reader is stored under the same registry key as the other preferences.
+Pull stores result records in `%LOCALAPPDATA%\PullOverlay\results.dat` encrypted with Windows DPAPI. Records contain a question, answer, tier and whether the entry was saved manually. No screenshots or complete OCR transcripts are stored. OCR can mistake unrelated visible words for an answer. Use History to remove incorrect records, or close Pull and delete that file to clear all results. Private history stays on your PC unless you choose specific records to share. The setting for the played-word reader is stored under the same registry key as the other preferences.
 
 Manual update checks contact the public GitHub release URLs using the same signature verification as startup checks. They do not use your OpenAI key.
+
+## Community data
+
+Pull periodically downloads the same public JSON file for every user from `raw.githubusercontent.com/Jags0869/pull-overlay/community/answers.json`. The last good copy is cached in `%LOCALAPPDATA%\PullOverlay\community.json`. It is public, separate from your encrypted history and available offline. The download does not contain your question in the URL or use any API keys. GitHub receives normal network request metadata.
+
+Sharing is optional. **History → Share selected** copies chosen results to the clipboard and opens GitHub with a fixed issue title. You must paste and submit the public report yourself. Clipboard history or synchronization may retain copied data. Never include secrets, screen captures or private text. The GitHub workflow counts votes by account and publishes aggregate records. It does not add contributor identities to the JSON file. See the [contribution guide](README.md#contribute-a-result).
